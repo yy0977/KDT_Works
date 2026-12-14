@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>카드뉴스 에이전트</title>
+<link rel="preload" href="fonts/card-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* ════════════════════════════════════════════════════════════
+   ★다시 그림 2026-12-14 — 「교정대」
+
+   이 앱의 핵심은 «에이전트가 만들고, 사람이 고르고 승인한다»이다.
+   그래서 화면을 인쇄소의 교정 책상으로 잡았다.
+     · 빨강 = 사람의 색연필 — 사람이 정하는 것에만 쓴다
+     · 파랑 = 인쇄에 안 찍히는 밑그림 연필 — 에이전트가 한 것에만 쓴다
+     · 먹   = 굳은 것. 나머지는 전부 먹과 종이다
+   카드는 재단선이 붙은 교정지로, 기획은 파란 연필 가제본으로 놓는다.
+   제목 서체는 카드와 같다 — 신화는 송명, 소식은 가석.
+
+   2026-09-10 에 정한 것은 그대로다: 단계가 늘 보이고, 지금 할 일이 먼저 나오고,
+   지난 단계는 접히고, 기다리는 동안 «지난 시간»이 보인다.
+   ════════════════════════════════════════════════════════════ */
+@font-face{font-family:"Card Sans";src:url(fonts/card-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Card Myth";src:url(fonts/card-myth.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Card News";src:url(fonts/card-news.woff2) format("woff2");font-display:swap}
+
+/* ── 토큰 ① 원색 ② 뜻 ③ 부품 ─────────────────────── */
+:root{
+  --p-grey-0:#fff; --p-grey-1:#e8ebec; --p-grey-2:#dbe0e2; --p-grey-3:#bfc7ca; --p-grey-5:#737d82;
+  --p-grey-6:#566066; --p-grey-7:#3f474c; --p-grey-9:#14171a;
+  --p-red:#c0231a; --p-red-deep:#9d1a13; --p-blue:#17589f; --p-blue-line:#8dbbe0; --p-blue-wash:#d3e3f1;
+
+  --desk:var(--p-grey-1); --desk-2:var(--p-grey-2); --sheet:var(--p-grey-0);
+  --ink:var(--p-grey-9); --ink-2:var(--p-grey-7); --ink-3:var(--p-grey-6); --on-ink:var(--p-grey-0);
+  --rule:var(--p-grey-3); --edge:var(--p-grey-5);
+  --human:var(--p-red); --human-press:var(--p-red-deep); --on-human:#fff;
+  --agent:var(--p-blue); --agent-line:var(--p-blue-line); --agent-wash:var(--p-blue-wash);
+  --lift:0 1px 1px rgba(20,23,26,.10),0 10px 24px -12px rgba(20,23,26,.34);
+
+  --u:8px;
+  --sans:"Card Sans",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --display:var(--sans);
+  --side:232px; --gutter:40px; --page:1440px;
+  --t-fast:.14s; --t:.22s; --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media(prefers-color-scheme:dark){:root{
+  --desk:#131617; --desk-2:#1b1f21; --sheet:#202528;
+  --ink:#edf0f1; --ink-2:#bcc4c8; --ink-3:#98a1a6; --on-ink:#131617;
+  --rule:#383f43; --edge:#788287;
+  --human:#ff8271; --human-press:#ffa397; --on-human:#1b0f0d;
+  --agent:#92c5f3; --agent-line:#41658a; --agent-wash:#1c2d3b;
+  --lift:0 1px 1px rgba(0,0,0,.5),0 12px 28px -12px rgba(0,0,0,.8);
+}}
+html[data-face=myth]{--display:"Card Myth","Nanum Myeongjo","Batang",serif}
+html[data-face=news]{--display:"Card News",var(--sans)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:96px}
+/* 아래에 붙은 «끝내는 줄» 뒤로 초점이 숨지 않게 — Tab 으로 내려갈 때 그만큼 더 올린다 */
+html:has(.actbar){scroll-padding-bottom:132px}
+body{margin:0;background:var(--desk);color:var(--ink);font:400 16px/1.65 var(--sans);
+  /* ★한국어는 «어절»로 끊는다. 없으면 낱말 중간에서 끊긴다. */
+  word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.008em;min-height:100dvh;
+  display:flex;flex-direction:column}
+h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+h2,h3,h4{font-weight:700;letter-spacing:-.022em;line-height:1.32;text-wrap:balance}
+p,li,dd{text-wrap:pretty}
+a{color:var(--agent);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+code{font:inherit;font-weight:600}
+svg{display:block}
+:focus-visible{outline:3px solid var(--agent);outline-offset:3px}
+#main:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-60px;z-index:60;background:var(--ink);color:var(--on-ink);padding:10px 16px}
+.skip:focus{top:8px}
+.note{color:var(--ink-2);font-size:14.5px}
+.small{color:var(--ink-3);font-size:13.5px;line-height:1.55}
+.num{font-variant-numeric:tabular-nums}
+
+/* ── 머리 ─────────────────────────────────────── */
+.wrap{width:100%;max-width:var(--page);margin:0 auto;padding-inline:var(--gutter)}
+.top .wrap{display:flex;align-items:center;gap:calc(var(--u)*3);min-height:56px}
+.mark{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.03em;white-space:nowrap}
+.mark svg{width:22px;height:26px}
+.tag{color:var(--ink-2);font-size:14px;white-space:nowrap}
+.tag b{color:var(--human);font-weight:700}
+.top .end{margin-left:auto;display:flex;align-items:center;gap:calc(var(--u)*3);font-size:14px;min-width:0}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.dot.on{background:var(--ink)} .dot.busy{background:var(--agent);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* ── 단계 띠 — 카드 맨 위의 쪽수 칸과 같은 모양이다 ── */
+.strip{position:sticky;top:0;z-index:30;background:var(--desk);border-bottom:1px solid var(--rule)}
+.strip .wrap{display:flex;align-items:stretch;gap:calc(var(--u)*2);padding-block:10px 12px}
+.stages{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.stages li{padding-top:14px;position:relative;font-size:14.5px;color:var(--ink-3);line-height:1.3;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.stages li::before{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:var(--edge)}
+.stages .done{color:var(--ink)} .stages .done::before{top:2px;height:3px;background:var(--ink)}
+.stages .now{color:var(--ink);font-weight:800}
+.stages .now::before{top:0;height:7px;background:var(--ink)}
+.stages .now.human::before{background:var(--human)} .stages .now.agent::before{background:var(--agent)}
+.stages .who{font-size:12.5px;font-weight:500;color:var(--ink-3)}
+.stages .now.human .who{color:var(--human)} .stages .now.agent .who{color:var(--agent)}
+.here{display:none}
+.step{align-self:center;flex:none}
+
+/* ── 단추 ─────────────────────────────────────── */
+button,.btn{font:inherit;font-size:15px;font-weight:700;letter-spacing:-.015em;line-height:1.3;min-height:44px;padding:10px 18px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+  border:1.5px solid var(--ink);border-radius:2px;background:transparent;color:var(--ink);
+  transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast);touch-action:manipulation}
+button:hover:not(:disabled),.btn:hover{background:var(--ink);color:var(--on-ink)}
+button:active:not(:disabled),.btn:active{translate:0 1px}
+button svg,.btn svg{width:16px;height:16px;flex:none}
+.primary{background:var(--ink);color:var(--on-ink)}
+.primary:hover:not(:disabled){background:var(--ink-2);border-color:var(--ink-2)}
+/* 사람이 «정하는» 단추만 빨갛다 */
+.decide{background:var(--human);border-color:var(--human);color:var(--on-human)}
+.decide:hover:not(:disabled){background:var(--human-press);border-color:var(--human-press);color:var(--on-human)}
+button:disabled{cursor:not-allowed;color:var(--ink-3);border-color:var(--rule);background:transparent}
+
+/* ── 책상 — 왼쪽은 여백 글, 오른쪽은 일감 ─────────── */
+main{flex:1;padding-block:calc(var(--u)*5) calc(var(--u)*10)}
+.ttl{font:400 clamp(34px,4.35vw,64px)/1.16 var(--display);letter-spacing:-.02em;text-wrap:balance;margin-bottom:calc(var(--u)*4)}
+html[data-face=news] .ttl{font-size:clamp(30px,3.9vw,56px);letter-spacing:-.03em;line-height:1.14}
+html:not([data-face]) .ttl{font-weight:800;letter-spacing:-.045em}
+.desk{display:grid;grid-template-columns:var(--side) minmax(0,1fr);gap:calc(var(--u)*5);align-items:start}
+.side{position:sticky;top:104px;border-top:3px solid var(--ink);padding-top:14px}
+.side .turn{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink-2)}
+.side .turn svg{width:18px;height:18px}
+.side h2{font-size:23px;line-height:1.34;margin:2px 0 8px}
+.side.human{border-color:var(--human)} .side.human .turn{color:var(--human)}
+.side.agent{border-color:var(--agent)} .side.agent .turn{color:var(--agent)}
+.side .do{display:grid;gap:8px;margin-top:18px}
+.meta{margin-top:22px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:2px}
+.col{min-width:0;display:grid;gap:calc(var(--u)*6)}
+.col>*{min-width:0}
+.enter{animation:enter var(--t) var(--ease)}
+@keyframes enter{from{opacity:0;translate:0 8px}}
+
+.hd{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin-bottom:calc(var(--u)*2)}
+.hd h2{font-size:23px}
+h3{font-size:16px}
+
+/* ── 교정지 — 카드 한 장. 네 귀에 재단선이 붙는다 ────── */
+.proof{position:relative;display:block;width:100%;padding:0;min-height:0;border:0;border-radius:0;background:var(--desk-2);
+  aspect-ratio:4/5;cursor:zoom-in;box-shadow:var(--lift)}
+.proof img{width:100%;height:100%;object-fit:cover;display:block}
+.proof:hover:not(:disabled){background:var(--desk-2)}
+.proof:active:not(:disabled){translate:none}
+.trim{position:absolute;inset:-13px;pointer-events:none;--k:linear-gradient(var(--edge),var(--edge));
+  background:var(--k) 13px 0/1px 8px,var(--k) 0 13px/8px 1px,var(--k) calc(100% - 13px) 0/1px 8px,var(--k) 100% 13px/8px 1px,
+    var(--k) 13px 100%/1px 8px,var(--k) 0 calc(100% - 13px)/8px 1px,var(--k) calc(100% - 13px) 100%/1px 8px,var(--k) 100% calc(100% - 13px)/8px 1px;
+  background-repeat:no-repeat}
+/* 완성 — 표지를 크게, 나머지를 곁에 */
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.set .proof:first-child{grid-column:span 2;grid-row:span 2}
+/* 제작 · 검수 — 낱장마다 이름표 */
+.gal{display:grid;gap:calc(var(--u)*5) calc(var(--u)*4);grid-template-columns:repeat(3,minmax(0,1fr));padding-block:13px}
+/* 제작 — 한 판에 앉힌 대지 */
+.gal.five{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.gal.five h3{font-size:15px}
+.gal figcaption{padding-top:20px}
+.gal h3{font-size:17px;margin-bottom:4px}
+.edit{display:grid;gap:8px;margin-top:12px}
+
+.credits{border-top:3px solid var(--ink)}
+.credits li{display:grid;grid-template-columns:32px minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.6fr) auto;gap:4px 16px;align-items:baseline;
+  padding:12px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.credits.plain li{grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) auto}
+.credits b{font-weight:700}
+
+/* ── 표시 — 색이 아니라 «모양»으로 가린다 ─────────── */
+.g{width:13px;height:13px;display:inline-block;flex:none;vertical-align:-1px}
+.flag{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.tally{display:inline-flex;gap:3px;align-items:center;flex-wrap:wrap}
+.tally i{display:inline-flex;gap:3px;margin-right:9px}
+
+/* ── 후보 ─────────────────────────────────────── */
+.cands{border-top:3px solid var(--ink)}
+.cand{display:grid;grid-template-columns:72px minmax(0,1.35fr) minmax(0,1fr);gap:4px 24px;padding:20px 0 22px;border-bottom:1px solid var(--rule);
+  cursor:pointer;position:relative}
+.cand:hover .no{color:var(--human)}
+.cand input{position:absolute;opacity:0;scroll-margin-bottom:72px;width:56px;height:56px;margin:0;cursor:pointer;left:4px;top:14px}
+.cand .no{position:relative;width:64px;height:56px;display:grid;place-items:center;font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:-8px}
+.cand .no svg{position:absolute;inset:-5px 0;width:64px;height:66px;color:var(--human);overflow:visible}
+.cand .no path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .34s var(--ease)}
+.cand input:checked~.no path{stroke-dashoffset:0}
+.cand input:focus-visible~.no{outline:3px solid var(--agent);outline-offset:2px}
+.cand h3{font-size:20px;margin-bottom:4px}
+.cand h3 label{font:inherit;cursor:pointer}
+.cand .sum{font-size:15.5px;color:var(--ink-2);line-height:1.6}
+.facts{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:13.5px;color:var(--ink-3)}
+.facts b{color:var(--ink);font-weight:600}
+.why{font-size:14.5px;line-height:1.58;display:grid;gap:10px;align-content:start}
+.why dt{font-weight:700;font-size:13.5px;color:var(--ink)} .why dd{color:var(--ink-2)}
+.why .miss dt{display:flex;gap:6px;align-items:center}
+
+/* 할 일을 «끝내는» 줄 — 목록이 길어도 손 닿는 곳에 붙어 있다 */
+.actbar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;
+  background:var(--desk);border-top:3px solid var(--ink);padding:14px 0 16px;margin-top:-3px}
+.actbar.gap{margin-top:32px}
+.actbar .note{margin-left:auto}
+
+/* ── 검증 ─────────────────────────────────────── */
+.quad{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:calc(var(--u)*4) calc(var(--u)*5)}
+.quad .rest{display:grid;gap:calc(var(--u)*4);align-content:start}
+.quad section{border-top:1px solid var(--ink);padding-top:12px}
+.quad h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.quad h3 .num{margin-left:auto;font-weight:500;color:var(--ink-3)}
+.quad li{padding:9px 0;font-size:15px;line-height:1.62;border-top:1px solid var(--rule)}
+.quad li:first-child{border-top:0;padding-top:0}
+.quad .sure li{font-size:16.5px;line-height:1.66;padding:12px 0}
+.quad .sure li:first-child{padding-top:0}
+.refs-h{margin:40px 0 8px}
+.refs{columns:2;column-gap:calc(var(--u)*5);counter-reset:r}
+.refs li{break-inside:avoid;counter-increment:r;display:grid;grid-template-columns:24px 1fr;padding:9px 0;border-top:1px solid var(--rule);font-size:14.5px;line-height:1.5}
+.refs .num{white-space:nowrap}
+.refs li::before{content:counter(r);color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* ── 편집 판단 ────────────────────────────────── */
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3) calc(var(--u)*5)}
+.judge>div{border-top:1px solid var(--ink);padding-top:12px}
+.judge dt{font-size:14px;color:var(--ink-3);margin-bottom:2px}
+.judge .v{font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.4;margin-bottom:6px}
+.judge .wide{grid-column:1/-1}
+.hooks li{font:400 clamp(21px,2.1vw,29px)/1.34 var(--display);padding:12px 0;border-top:1px solid var(--rule)}
+.hooks li:first-child{border-top:0;padding-top:4px}
+
+/* ── 가제본 — 에이전트가 파란 연필로 그린 밑그림 ────── */
+.dummy{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u)*4) 18px}
+.dummy .pg{aspect-ratio:4/5;background:var(--sheet);border:1.5px solid var(--agent-line);padding:14px 14px 12px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.dummy .pg::before{content:"";position:absolute;inset:8px;border:1px dashed var(--agent-line);opacity:.75;pointer-events:none}
+.dummy .pg>*{position:relative}
+.dummy .rl{display:flex;justify-content:space-between;font-size:13px;color:var(--agent);font-weight:600;padding:0 4px}
+.dummy .fpo{flex:1;min-height:40px;margin:10px 4px 14px;border:1px solid var(--agent-line);
+  background:linear-gradient(to top right,transparent calc(50% - .6px),var(--agent-line) calc(50% - .6px),var(--agent-line) calc(50% + .6px),transparent calc(50% + .6px)),
+    linear-gradient(to bottom right,transparent calc(50% - .6px),var(--agent-line) calc(50% - .6px),var(--agent-line) calc(50% + .6px),transparent calc(50% + .6px))}
+.dummy h3{font:400 clamp(20px,1.95vw,28px)/1.22 var(--display);letter-spacing:-.02em;margin:0 4px 6px;text-wrap:balance}
+html[data-face=news] .dummy h3{font-size:clamp(18px,1.7vw,24px)}
+.dummy dl{margin-top:12px;font-size:13.5px;line-height:1.55;display:grid;gap:8px}
+.dummy dt{font-weight:700} .dummy dd{color:var(--ink-2)}
+.stamp{display:inline-block;color:var(--human);border:2.5px solid currentColor;border-radius:50%;padding:8px 18px;
+  font-weight:800;font-size:18px;letter-spacing:-.02em;line-height:1.2;rotate:-7deg}
+.sealed{margin:18px 0 4px 2px}
+
+/* ── 접어 둔 자리 ──────────────────────────────── */
+.folds{border-top:1px solid var(--ink)}
+details{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:4px 16px;padding:16px 36px 16px 0;position:relative;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary h2{font-size:18px}
+summary::before,summary::after{content:"";position:absolute;right:6px;top:27px;width:14px;height:2px;background:var(--ink);transition:rotate var(--t) var(--ease)}
+summary::after{rotate:90deg}
+details[open]>summary::after{rotate:0deg}
+summary:hover h2{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.22em}
+details>.bd{padding:8px 0 32px}
+
+.log{width:100%;border-collapse:collapse;font-size:14.5px}
+.log th{text-align:left;font-size:13.5px;font-weight:600;color:var(--ink-3)}
+.log th,.log td{padding:9px 16px 9px 0;vertical-align:top;border-bottom:1px solid var(--rule)}
+.log tr:last-child td{border-bottom:0}
+.log .k{font-weight:700;white-space:nowrap} .log .k.human{color:var(--human)} .log .k.engine,.log .k.system{color:var(--agent)}
+.log td:first-child{white-space:nowrap}
+.big.log{border-top:1px solid var(--ink)} .big.log td{padding-block:18px}
+.big.log td:last-child{font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.45;width:62%}
+.err+.err{margin-top:20px}
+.err pre{font:13.5px/1.6 ui-monospace,Consolas,monospace;margin:8px 0;padding:14px 16px;background:var(--desk-2);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 막혔을 때 — 빨강은 «사람»의 색이라, 오류는 먹 판으로 뒤집는다 */
+.halt{background:var(--ink);color:var(--on-ink);padding:24px 28px 26px}
+.halt h2{font-size:23px;display:flex;gap:10px;align-items:center} .halt h2 svg{width:24px;height:24px}
+.halt pre{font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.halt .to{font-weight:700}
+
+/* ── 묻고 답하기 ──────────────────────────────── */
+.ask blockquote{margin:0;font-size:clamp(24px,2.6vw,36px);line-height:1.36;font-weight:700;letter-spacing:-.03em;color:var(--agent);text-wrap:balance}
+.ask .opts{display:grid;gap:8px;margin:24px 0}
+.ask .opts button{justify-content:flex-start;text-align:left;border-color:var(--edge);background:var(--sheet);font-size:17px;padding:14px 18px}
+.ask .opts button:hover{border-color:var(--human);background:var(--human);color:var(--on-human)}
+.ask .note,.ask .small{margin-top:10px}
+
+/* ── 기다리는 동안 ─────────────────────────────── */
+.wait{border-top:3px solid var(--agent);padding-top:20px}
+.elapsed small{font-size:.34em;font-weight:300;letter-spacing:-.02em;margin-left:.08em}
+.took{border-top:3px solid var(--agent);padding-top:20px;margin-bottom:24px}
+.elapsed{font-size:clamp(72px,12vw,168px);font-weight:200;line-height:1;letter-spacing:-.06em;font-variant-numeric:tabular-nums;display:block}
+.wait .doing{font-size:20px;font-weight:700;margin:12px 0 4px}
+.blank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:28px 0}
+.blank i{aspect-ratio:4/5;border:1.5px dashed var(--agent-line);animation:draft 2.4s ease-in-out infinite}
+.blank i:nth-child(2){animation-delay:.16s}.blank i:nth-child(3){animation-delay:.32s}.blank i:nth-child(4){animation-delay:.48s}.blank i:nth-child(5){animation-delay:.64s}
+@keyframes draft{0%,100%{background:transparent}45%{background:var(--agent-wash)}}
+.apart{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.apart .note{max-width:58ch}
+
+/* ── 첫 화면 ──────────────────────────────────── */
+label,legend{font-size:14px;font-weight:700;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.start{display:grid;gap:calc(var(--u)*4)}
+.modes{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--ink)}
+.modes label{position:relative;cursor:pointer;padding:20px 24px 24px 0;display:block;font-weight:400;border-bottom:1px solid var(--rule)}
+.modes label+label{padding-left:24px;border-left:1px solid var(--rule)}
+.modes input{position:absolute;opacity:0}
+.modes .nm{display:inline-block;position:relative;font-size:clamp(26px,3.4vw,46px);line-height:1.2;padding:4px 0 10px}
+.modes .nm.n{font-family:"Card News",var(--sans);letter-spacing:-.03em} .modes .nm.m{font-family:"Card Myth",serif}
+.modes .nm::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--human);scale:0 1;transform-origin:0 0;transition:scale .28s var(--ease)}
+.modes input:checked~.nm::after{scale:1 1}
+.modes input:not(:checked)~.nm{color:var(--ink-3)}
+.modes label:has(:focus-visible){outline:3px solid var(--agent);outline-offset:3px}
+.modes .sub{display:block;color:var(--ink-2);font-size:15px;margin-top:6px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:16px;align-items:end}
+.fields.one{grid-template-columns:minmax(0,1fr) auto}
+.field{display:grid;gap:6px;min-width:0}
+input:not([type=radio],[type=checkbox]),textarea,select{width:100%;min-height:48px;padding:11px 14px;font:inherit;color:var(--ink);background:var(--sheet);
+  border:1.5px solid var(--edge);border-radius:2px}
+select{appearance:none;padding-right:40px;background-repeat:no-repeat;background-position:right 14px center;background-size:14px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788287' stroke-width='3'%3E%3Cpath d='M4 8l8 8 8-8'/%3E%3C/svg%3E")}
+input:hover,textarea:hover,select:hover{border-color:var(--ink)}
+textarea{min-height:104px;resize:vertical;line-height:1.6}
+.fields input,.fields select,.fields button{min-height:54px;font-size:18px}
+.hint{margin-top:12px}
+.env{border-top:1px solid var(--ink)}
+.env div{display:grid;grid-template-columns:210px minmax(0,1fr);gap:4px 24px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.env dt{font-weight:700;font-size:15px} .env dd{font-size:15px;color:var(--ink-2)}
+.past{border-top:1px solid var(--ink)}
+.past a{display:flex;gap:4px 16px;flex-wrap:wrap;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+.past a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.22em}
+.past.two{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--ink)}
+.past.two a{display:block;padding:20px 24px 24px 0} .past.two a+a{border-left:1px solid var(--rule);padding-left:24px}
+.past.two b{display:block;font-weight:400;font-size:clamp(26px,3.4vw,46px);line-height:1.25}
+.past.two .m{font-family:"Card Myth",serif} .past.two .n{font-family:"Card News",var(--sans);letter-spacing:-.03em}
+
+/* ── 크게 보기 ────────────────────────────────── */
+dialog{border:0;padding:0;margin:auto;background:transparent;color:#fff;max-width:none;max-height:none;width:100vw;height:100dvh}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:12px;padding:20px}
+dialog::backdrop{background:rgba(10,12,13,.93)}
+dialog img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;align-self:center}
+dialog .bar{display:flex;gap:8px;align-items:center}
+dialog .bar span{min-width:72px;text-align:center;font-size:15px;font-weight:600}
+dialog button{border-color:#8b9499;color:#fff}
+dialog button:hover:not(:disabled){background:#fff;color:#14171a;border-color:#fff}
+dialog button:disabled{color:#8b9499;border-color:#4b5357}
+dialog :focus-visible{outline-color:#92c5f3}
+
+.endnote{border-top:1px solid var(--rule);padding-block:16px 24px;font-size:13.5px;color:var(--ink-3)}
+.endnote .wrap{display:flex;gap:4px 24px;flex-wrap:wrap;justify-content:space-between}
+.hide{display:none!important}
+
+/* ── 폭 ───────────────────────────────────────── */
+@media(max-width:1180px){
+  .tag{display:none}
+  :root{--side:204px;--gutter:28px}
+  .desk{gap:calc(var(--u)*4)}
+  .stages .who{flex-basis:100%}
+  .gal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dummy{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dummy h3,html[data-face=news] .dummy h3{font-size:26px}
+}
+@media(max-width:900px){
+  .desk{grid-template-columns:minmax(0,1fr)}
+  .side{position:static}
+  .side .do{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:560px}
+  .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:2px 16px}
+  .strip .wrap{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;padding-block:8px 10px}
+  .here{display:block;text-align:center;font-weight:800;font-size:16px;line-height:1.25}
+  .here small{display:block;font-size:13px;font-weight:500;color:var(--ink-3)}
+  .stages{grid-column:1/-1;order:9;gap:4px}
+  .stages li{padding-top:8px;font-size:0} .stages li *{display:none}
+  .strip.solo .here{grid-column:1/-1}
+  /* 좁은 화면에서는 완성된 카드가 «맨 먼저» */
+  .desk:has(.set) .col{display:contents} .desk:has(.set) .show{order:-1}
+  .credits li,.credits.plain li{grid-template-columns:28px minmax(0,1fr) auto}
+  .credits li>:nth-child(3),.credits li>:nth-child(4){grid-column:2/-1}
+  .credits li>:last-child{grid-column:3;grid-row:1}
+}
+@media(max-width:640px){
+  :root{--gutter:20px}
+  main{padding-block:calc(var(--u)*3) calc(var(--u)*8)}
+  .ttl{margin-bottom:calc(var(--u)*3)}
+  .top .wrap{flex-wrap:wrap;gap:0 16px;padding-block:8px}
+  .top .end{margin-left:0;width:100%;justify-content:space-between}
+  .col{gap:calc(var(--u)*5)}
+  .set{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .gal{grid-template-columns:minmax(0,1fr)} .gal.five{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 34px}
+  .cand{grid-template-columns:52px minmax(0,1fr);gap:10px 10px}
+  .cand .no{width:48px;font-size:24px} .cand .no svg{width:50px;height:56px;inset:0 -1px} .cand input{left:0;width:48px}
+  .cand .why{grid-column:2}
+  .cand h3{font-size:18.5px}
+  .quad,.judge{grid-template-columns:minmax(0,1fr)}
+  .refs{columns:1}
+  .dummy{grid-template-columns:minmax(0,1fr)}
+  .dummy .pg{aspect-ratio:auto;min-height:230px}
+  .dummy .fpo{min-height:96px}
+  .actbar button{flex:1 1 auto} .actbar .note{margin:0;flex-basis:100%}
+  .fields,.fields.one{grid-template-columns:minmax(0,1fr)}
+  .modes,.past.two{grid-template-columns:minmax(0,1fr)} .modes label+label,.past.two a+a{padding-left:0;border-left:0}
+  .env div{grid-template-columns:minmax(0,1fr)}
+  .log thead{display:none}
+  .log,.log tbody,.log tr{display:block} .log td,.big.log td{border:0;padding:0;display:inline}
+  .log tr{border-bottom:1px solid var(--rule);padding:10px 0}
+  .log td:last-child,.big.log td:last-child{display:block;width:auto;margin-top:2px}
+  .log td+td:not(:last-child){margin-left:12px}
+  .big.log td:last-child{font-size:18px}
+  .blank{gap:8px}
+  .halt{padding:20px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+  transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top"><div class="wrap">
+  <span class="mark">
+    <svg viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+      <path d="M5 0v3M0 5h3M17 0v3M22 5h-3M5 26v-3M0 21h3M17 26v-3M22 21h-3"/><rect x="5" y="5" width="12" height="16" fill="currentColor" stroke="none"/></svg>
+    카드뉴스 에이전트
+  </span>
+  <span class="tag">주제 하나 → 조사 → <b>내가 고르고</b> → 승인 → 카드</span>
+  <span class="end"><span id="other"></span><span class="live" id="live" role="status"></span></span>
+</div></header>
+
+<nav class="strip hide" id="strip" aria-label="진행 단계"></nav>
+
+<main id="main" tabindex="-1"><div class="wrap">
+  <h1 class="ttl" id="ttl"></h1>
+  <div class="desk" id="desk">
+    <aside class="side" id="side"><p class="turn">불러오는 중</p></aside>
+    <div class="col" id="col"><div class="blank" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+  </div>
+</div></main>
+
+<footer class="endnote"><div class="wrap" id="foot"><span>주제 하나 → 조사 → 내가 고르고 → 승인 → 카드</span></div></footer>
+
+<dialog id="lb" aria-label="카드 크게 보기">
+  <img id="lbImg" alt="">
+  <div class="bar"><button id="lbPrev" onclick="turn(-1)">이전 장</button><span class="num" id="lbN"></span>
+    <button id="lbNext" onclick="turn(1)">다음 장</button><button onclick="document.getElementById('lb').close()">닫기</button></div>
+</dialog>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   ★데이터 출처를 «갈아 끼울 수 있게» 했다
+
+   로컬  : 실제 API (127.0.0.1) — 진짜로 돈다
+   배포본: 저장된 실행을 «재생» — 키도 설치도 없이 링크만으로 전 과정을 본다
+           (요건: 「다른 사람이 링크만으로 접속해 워크플로를 실행해 볼 수 있어야」)
+
+   화면 코드는 «하나»다. 출처만 다르다.
+   ════════════════════════════════════════════════════════════ */
+const Q = new URLSearchParams(location.search);
+const DEMO = Q.get('demo') || 'myth';                 // 'news' | 'myth' | null
+let pid = Q.get('p'), poll = null, sel = new Set(), demoState = null, demoStep = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const rid = () => 'r-' + Math.random().toString(36).slice(2, 12);
+/** 오류 글에 박힌 컴퓨터 경로를 화면에 내지 않는다. 기록 자체는 그대로 둔다. */
+const noPath = s => String(s == null ? '' : s)
+  .replace(/"[^"\n]*[\\/][^"\n]*[\\/][^"\n]*"/g, '"(경로 가림)"')
+  .replace(/(?:\b[A-Za-z]:\\|~[\\/]|\/(?:Users|home)\/)[^\s"']+/g, '(경로 가림)');
+
+const svg = b => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
+const I = {
+  prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'),
+  down: svg('<path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/>'),
+  alert: svg('<path d="M12 7v7m0 3.5h.01"/><circle cx="12" cy="12" r="10"/>'),
+  pen: svg('<path d="M4 20l1.2-5L16 4.2a2 2 0 0 1 2.9 0l.9.9a2 2 0 0 1 0 2.9L9 18.8 4 20zM14 6.5l3.5 3.5"/>')
+};
+/* 사람이 고른 것에는 색연필 동그라미 */
+const RING = '<svg viewBox="0 0 64 66" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">' +
+  '<path pathLength="1" d="M47 9C33 1 13 6 7 23 1 42 13 61 33 61c19 0 28-15 26-31C57 14 41 4 21 9"/></svg>';
+/* 확인 ● · 주장 ◐ · 미확인 ○ · 어긋남 ≠ — 색 없이도 갈린다 */
+const G = {
+  ok: '<svg class="g" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg>',
+  half: '<svg class="g" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.8a5.2 5.2 0 0 0 0 10.4z" fill="currentColor"/></svg>',
+  open: '<svg class="g" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  ne: '<svg class="g" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5h11M1.5 9h11M9.6 1.4 4.4 12.6"/></svg>'
+};
+const KINDS = [['verified','확인한 사실','ok'],['claims','주장 · 해석','half'],
+  ['unverified','아직 확인 못 한 것','open'],['conflicts','어긋나는 것 · 판본 차이','ne']];
+
+async function jget(u) {
+  if (DEMO) return demoGet(u);
+  const r = await fetch(u); return r.json();
+}
+async function jpost(u, b) {
+  if (DEMO) return { status: 200, data: { demo: true, message: '데모에서는 실행하지 않습니다' } };
+  const r = await fetch(u, { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(b || {}) });
+  return { status: r.status, data: await r.json() };
+}
+
+/* 단계마다 «누가 하는 일»인지 함께 적는다 */
+const STAGES = [['research','조사','agent'],['select','후보 선택','human'],['deep','심층 검증','agent'],
+  ['storyboard','기획 승인','human'],['produce','제작','agent'],['review','검수','human'],['export','내려받기','human']];
+const WHO = { human:'사람', agent:'에이전트' };
+const atStage = n => STAGES.findIndex(x => x[0] === n);
+
+/* ── 데모 재생 ────────────────────────────────── */
+async function demoGet(u) {
+  if (u === '/api/health') return demoState.__health || { engine:{ok:true}, font:null, antigravity:false };
+  if (u === '/api/projects') return { projects: [] };
+  return maskToStep(demoState);
+}
+/** ★재생 = 저장된 «최종 상태»를 단계별로 «가려» 보여 준다.
+ *  없는 것을 지어내지 않는다 — 있는 것을 순서대로 드러낼 뿐이다. */
+function maskToStep(s) {
+  if (demoStep === null) return s;
+  const i = demoStep;
+  const o = Object.assign({}, s, { stage: STAGES[i][0],
+    status: i >= atStage('export') ? 'done' : 'ready', question: null });
+  if (i < atStage('select')) o.candidates = [];
+  if (i < atStage('deep')) { o.research = null; o.editorial = null; }
+  if (i < atStage('storyboard')) o.storyboard = null;
+  if (i < atStage('produce')) o.cards = [];
+  if (i < atStage('export')) o.exports = null;
+  return o;
+}
+
+/* ── 부팅 ─────────────────────────────────────── */
+async function boot() {
+  if (DEMO) {
+    face(DEMO);
+    const r = await fetch('runs/' + encodeURIComponent(DEMO) + '.json').catch(() => null);
+    if (!r || !r.ok) return stuck('데모를 불러오지 못했습니다', 'runs/' + esc(DEMO) + '.json 을 찾을 수 없습니다.');
+    demoState = await r.json(); pid = demoState.projectId;
+    demoStep = STAGES.length - 1;
+    sel = new Set(demoState.selection || []);      // 그때 «사람이 고른 것»에 동그라미를 남긴다
+    return render();
+  }
+  if (pid) return watch();
+  renderHome();
+}
+
+/* ── 그리기 도구 ──────────────────────────────── */
+const seen = {};
+/** 바뀐 것만 다시 그린다 — 화면이 2.5초마다 깜박이거나 쓰던 글이 지워지지 않게. */
+function put(sl, html, cls) {
+  const el = $(sl);
+  if (cls !== undefined) el.className = cls;
+  if (seen[sl] === html) return;
+  const open = {}; el.querySelectorAll('details[data-k]').forEach(d => { open[d.dataset.k] = d.open; });
+  const at = el.contains(document.activeElement) ? document.activeElement.id : '';
+  el.innerHTML = seen[sl] = html;
+  holdDots(el);
+  el.querySelectorAll('details[data-k]').forEach(d => { if (d.dataset.k in open) d.open = open[d.dataset.k]; });
+  let t = at && document.getElementById(at);
+  if (t && t.disabled) t = $(at === 'next' ? '#prev' : '#next');
+  if (t) t.focus({ preventScroll: true });
+}
+/** 가운뎃점과 줄표가 줄 «앞»에 떨어지지 않게 앞 글자에 붙인다. 입력 칸의 글은 건드리지 않는다. */
+function holdDots(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const t = w.currentNode;
+    if (/[·—]/.test(t.data) && t.parentNode.nodeName !== 'TEXTAREA') t.data = t.data.replace(/ ([·—]) /g, '\u00a0$1 ').replace(/([^\s\u00a0])·/g, '$1\u2060·');
+  }
+}
+function face(m) { if (m === 'myth' || m === 'news') document.documentElement.dataset.face = m; else delete document.documentElement.dataset.face; }
+function sect(title, body, sub) {
+  return '<section><div class="hd"><h2>' + title + '</h2>' + (sub ? '<span class="note">' + sub + '</span>' : '') + '</div>' + body + '</section>';
+}
+function fold(key, title, body, sub, open) {
+  return '<details data-k="' + key + '"' + (open ? ' open' : '') + '><summary><h2>' + title + '</h2>' +
+    (sub ? '<span class="note">' + sub + '</span>' : '') + '</summary><div class="bd">' + body + '</div></details>';
+}
+function side(kind, turn, title, text, extra) {
+  put('#side', (turn ? '<p class="turn">' + (kind === 'human' ? I.pen : '') + turn + '</p>' : '') + '<h2>' + title + '</h2>' +
+    (text ? '<p class="note">' + text + '</p>' : '') + (extra || ''), 'side ' + (kind || ''));
+}
+function stuck(title, text) {
+  face(); put('#ttl', title); side('', '', '저장된 실행이 둘 있습니다', text);
+  put('#col', '<div class="past two"><a href="?demo=myth"><b class="m">신화 이야기</b><span class="note">피그말리온과 갈라테이아</span></a>' +
+    '<a href="?demo=news"><b class="n">최근 소식</b><span class="note">AI 최신소식</span></a></div>');
+}
+
+/* ── 홈 ───────────────────────────────────────── */
+async function renderHome() {
+  let h;
+  try { h = await jget('/api/health'); } catch (e) {
+    return stuck('저장된 실행을 골라 보세요', '이 주소에는 실행할 서버가 없습니다. 실제로 돌린 두 편을 단계별로 되감아 볼 수 있습니다.');
+  }
+  put('#live', '<span class="dot ' + (h.engine.ok ? 'on' : '') + '"></span>' + (h.engine.ok ? '엔진 준비됨' : '엔진 확인 필요'));
+  put('#ttl', '무엇으로 카드뉴스를 만들까요?');
+  side('human', '시작', '주제 하나를 넣으세요', '주제 하나를 넣으면 조사하고, <b>내가 고르고</b>, 에이전트가 되묻고, 승인하면 카드가 나옵니다.');
+
+  const env = [
+    ['실행 엔진 (Claude CLI)', h.engine.ok ? '<span class="flag">' + G.ok + '인증 확인됨</span>'
+      : '<span class="flag">' + G.open + esc(h.engine.reason) + '</span> ' + esc(h.engine.detail || '')],
+    ['한국어 글꼴', h.font ? '<span class="flag">' + G.ok + '있음</span> <span class="small">' + esc(h.font) + '</span>'
+      : '<span class="flag">' + G.open + '없음</span> 글자가 깨지므로 렌더를 «멈춥니다»'],
+    ['Antigravity (agy)', h.antigravity ? '<span class="flag">' + G.ok + '있음</span>'
+      : '<span class="flag">' + G.open + '없음</span> → AI 이미지 «생성»은 미검증. PD/CC 이미지 경로로 진행합니다']
+  ];
+  let html = '<form class="start" onsubmit="event.preventDefault();start()">' +
+    '<fieldset><legend class="sr">무엇을</legend><div class="modes">' +
+      '<label><input type="radio" name="mode" value="news" checked onchange="onMode()"><span class="nm n">최근 소식</span><span class="sub">웹 검색</span></label>' +
+      '<label><input type="radio" name="mode" value="myth" onchange="onMode()"><span class="nm m">신화 이야기</span><span class="sub">내 아카이브</span></label>' +
+    '</div></fieldset>' +
+    '<div><div class="fields" id="fields">' +
+      '<div class="field"><label for="topic">주제</label><input id="topic" value="AI 최신소식" placeholder="AI 최신소식"></div>' +
+      '<div class="field" id="daysF"><label for="days">기간</label><select id="days"><option value="7">최근 7일</option><option value="30">최근 30일</option></select></div>' +
+      '<button class="decide">조사 시작</button></div>' +
+    '<p class="note hint" id="modeNote">기본 7일. 결과가 부족하면 30일로 넓힐지 물어봅니다.</p></div></form>';
+
+  html += sect('환경', '<dl class="env">' + env.map(r => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>' +
+    '<p class="small hint">시작할 때 실제로 한 번 호출해 확인한 결과입니다.</p>', '「설치」와 「인증」은 다릅니다');
+
+  const l = await jget('/api/projects');
+  if (l.projects && l.projects.length) {
+    html += sect('지난 작업', '<div class="past">' + l.projects.slice(0, 8).map(p =>
+      '<a href="?p=' + esc(p.projectId) + '"><b>' + esc(p.topic) + '</b><span class="note">' + esc(p.stage) + ' · ' + esc(p.status) + '</span></a>').join('') + '</div>',
+      l.projects.length + '건');
+  }
+  put('#col', html);
+}
+const modeNow = () => ($('input[name=mode]:checked') || {}).value || 'news';
+function onMode() {
+  const myth = modeNow() === 'myth';
+  $('#daysF').classList.toggle('hide', myth); $('#fields').classList.toggle('one', myth);
+  $('#topic').value = myth ? '그리스로마 신화' : 'AI 최신소식';
+  $('#topic').placeholder = myth ? '그리스로마 신화 / 피그말리온과 갈라테이아' : 'AI 최신소식';
+  $('#modeNote').innerHTML = myth
+    ? '아카이브 <b>982점</b>에서 이야기 후보를 «세어» 뽑습니다. 웹은 <b>원전 확인</b>에만 씁니다. 이야기를 콕 집어 넣으면(예: 피그말리온과 갈라테이아) 그 이야기를 맨 앞에 둡니다.'
+    : '기본 7일. 결과가 부족하면 30일로 넓힐지 물어봅니다.';
+}
+async function start() {
+  const daysEl = $('#days');
+  const r = await jpost('/api/projects', { topic: $('#topic').value,
+    periodDays: +((daysEl && daysEl.value) || 7), mode: modeNow() });
+  if (!r.data.projectId) return alert(r.data.message || '실패');
+  pid = r.data.projectId; history.replaceState({}, '', '?p=' + pid);
+  await jpost('/api/projects/' + pid + '/research', { requestId: rid() });
+  watch();
+}
+function watch() { if (poll) clearInterval(poll); render(); poll = setInterval(render, 2500); }
+
+/* ── 지금 할 일 ───────────────────────────────── */
+function nextAction(s, busy) {
+  if (s.status === 'error') return { kind:'bad', lab:'막혔습니다', t:'오류를 확인하고 다시 시도하세요',
+    d:'「무엇이 막혔나」에 원인과 <b>다음에 할 수 있는 것</b>이 있습니다.' };
+  if (s.question) return { kind:'act', lab:'사람 차례', t:'에이전트가 묻고 있습니다',
+    d:'답하기 전에는 다음 단계로 넘어가지 않습니다.' };
+  if (busy) return { kind:'wait', lab:'에이전트 차례', t:'작업 중입니다', d:null };
+  if (s.stage === 'select' && s.candidates && s.candidates.length) return { kind:'act', lab:'사람 차례',
+    t:'후보 ' + s.candidates.length + '개 중 1~3개를 고르세요', d:'고른 것만 심층 검증합니다.' };
+  if (s.stage === 'storyboard' && s.editorial && !s.storyboard) return { kind:'act', lab:'사람 차례',
+    t:'스토리보드를 만들 차례입니다', d:'검증 결과와 편집 판단을 바탕으로 카드 구성을 짭니다.' };
+  if (s.storyboard && !s.storyboard.approved) return { kind:'act', lab:'사람 차례',
+    t:'기획을 승인하면 제작을 시작합니다', d:'승인 전에는 이미지 제작을 시작하지 않습니다.' };
+  if (s.status === 'cancelled') return { kind:'stop', lab:'중단됨', t:'사람이 작업을 끊었습니다',
+    d:'<b>실패가 아닙니다.</b> 여기까지 만들어진 것은 그대로 남아 있습니다. 다시 시작할 수 있습니다.' };
+  if (s.exports) return { kind:'done', lab:'완료', t:'카드가 준비됐습니다',
+    d:'ZIP 과 출처 기록을 내려받을 수 있습니다.' };
+  if (s.cards && s.cards.length && s.stage !== 'produce') return { kind:'act', lab:'사람 차례', t:'카드를 검수하세요',
+    d:'고칠 카드만 따로 수정할 수 있습니다. 수정하면 최종 승인이 «해제»됩니다.' };
+  return null;
+}
+
+/* ── 본 화면 ──────────────────────────────────── */
+async function render() {
+  const s = await jget('/api/projects/' + pid);
+  if (!s || s.error) return;
+  /* 제작은 따로 도는 일이라 상태 값이 «ready» 로 남는다 — 카드가 아직 없으면 만드는 중이다 */
+  const making = !DEMO && s.status === 'ready' && s.stage === 'produce' && !(s.cards || []).length;
+  const busy = !DEMO && (s.running || s.status === 'researching' || making);
+  const cur = atStage(s.stage), st = STAGES[cur] || STAGES[0];
+  face(s.mode === 'myth' ? 'myth' : 'news');
+
+  put('#live', DEMO ? '<span class="dot on"></span>데모 재생'
+    : '<span class="dot ' + (busy ? 'busy' : 'on') + '"></span>' + (busy ? '작업 중' : esc(s.status)));
+  put('#other', DEMO ? '<a href="?demo=' + (DEMO === 'myth' ? 'news' : 'myth') + '">' +
+    (DEMO === 'myth' ? '「AI 최신소식」 실행 보기' : '「신화 이야기」 실행 보기') + '</a>' : '<a href="./">새 작업</a>');
+  put('#foot', '<span>주제 하나 → 조사 → 내가 고르고 → 승인 → 카드</span>' + (DEMO ? '<span><b>데모 재생</b> — 저장된 실제 실행입니다. 카드 판짜기만 <span style="white-space:nowrap">2026-12-14</span> 에 다시 그렸고, 글 · 그림 · 실행 기록은 그때 그대로입니다.</span>' : ''));
+  put('#strip', strip(cur, s), 'strip' + (DEMO ? '' : ' solo'));
+
+  const sb = s.storyboard, R = s.research, n = R ? KINDS.map(k => (R[k[0]] || []).length) : null;
+  const counts = n ? '확인\u00a0' + n[0] + ' · 주장\u00a0' + n[1] + ' · 미확인\u00a0' + n[2] + ' · 어긋남\u00a0' + n[3] : '';
+  put('#ttl', esc(sb && sb.title ? sb.title : s.topic));
+
+  /* ① 지금 할 일 — 왼쪽 여백 글 */
+  const act = nextAction(s, busy);
+  const meta = '<div class="meta small">' + (sb && sb.title ? '<span>' + esc(s.topic) + '</span>' : '') + (s.projectId ? '<span class="num">' + esc(s.projectId) + '</span>' : '') +
+    (s.searchedAt ? '<span class="num">조사 기준 ' + esc(s.searchedAt) + (s.periodDays ? ' · 최근 ' + s.periodDays + '일' : '') + '</span>' : '') + '</div>';
+  if (act) {
+    side(act.kind === 'act' ? 'human' : act.kind === 'wait' ? 'agent' : '', act.lab, esc(act.t), act.d, (s.exports ? downloads(s) : '') + meta);
+  } else {
+    const ok = sb && sb.approved && st[0] === 'storyboard';
+    side(st[2], WHO[st[2]] + ' 차례', st[1], st[0] === 'deep' ? counts : st[0] === 'produce' && (s.cards || []).length ? '카드 ' + s.cards.length + '장' : ok ? 'v' + sb.version + ' · ' + sb.cards.length + '장' : '',
+      (ok ? '<p class="sealed"><span class="stamp">승인됨</span></p>' : '') + meta);
+  }
+
+  /* ② 일감 — «지금 단계»가 먼저, 지난 단계는 접어서 뒤에 */
+  let h = '', past = '';
+  const errs = s.errors || [];
+  if (s.status === 'error' && errs.length) h += halt(errs[errs.length - 1]);
+  if (s.question) h += asking(s.question);
+  if (busy) h += waiting(s, making);
+
+  if (s.candidates && s.candidates.length && s.stage === 'select') h += candidates(s, busy);
+  if (s.stage === 'research' && !busy && s.status !== 'error') h += stageLog(s, 'research');
+
+  if (R) {
+    if (s.stage === 'deep') h += '<section aria-label="심층 검증">' + verified(R) + '</section>';
+    else past += fold('deep', '심층 검증', verified(R),
+      '<span class="tally" aria-hidden="true">' + KINDS.map((k, i) => n[i] ? '<i>' + G[k[2]].repeat(n[i]) + '</i>' : '').join('') + '</span>' + counts);
+  }
+  if (s.editorial) {
+    const e = s.editorial, sub = esc(e.audience || '') + ' · ' + esc(e.format || '');
+    const wait = s.stage === 'storyboard' && !sb, b = judged(e) +
+      (wait ? '<div class="actbar gap"><button class="decide" onclick="story()" ' + (busy ? 'disabled' : '') + '>스토리보드 만들기</button></div>' : '');
+    if (s.stage === 'deep' || wait) h += sect('편집 판단', b, sub);
+    else past += fold('edit', '편집 판단', b, sub);
+  }
+  if (sb) {
+    if (!sb.approved || s.stage === 'storyboard') h += '<section aria-label="스토리보드">' + dummies(sb, busy) + '</section>';
+    else past += fold('story', '스토리보드', dummies(sb, busy), 'v' + sb.version + ' · ' + sb.cards.length + '장 · 승인됨');
+  }
+  if (s.cards && s.cards.length) h += s.stage === 'export' ? finished(s) : s.stage === 'produce' ? laid(s) : proofs(s);
+
+  if (errs.length && s.status !== 'error') past += fold('errs', '막혔던 기록', errs.map(stumble).join(''), errs.length + '건', !DEMO);
+  if (s.runs && s.runs.length) past += fold('runs', '실행 기록', runTable(s.runs.slice(-14).reverse()),
+    '최근 ' + Math.min(14, s.runs.length) + '건 / 전체 ' + s.runs.length);
+  if (past) h += '<div class="folds">' + past + '</div>';
+  put('#col', h);
+  tick();
+
+  /* ★모델이 만든 문자열을 코드에 끼워 넣지 않는다 — 값으로 넘긴다 */
+  if (s.question) {
+    const q = s.question;
+    document.querySelectorAll('#qopts button').forEach(b => { b.onclick = () => answer(q.id, q.version, q.options[+b.dataset.ans]); });
+    $('#freeF').onsubmit = e => { e.preventDefault(); answer(q.id, q.version, $('#freeAns').value); };
+  }
+  if (!DEMO && (s.stage === 'export' || s.status === 'error')) {
+    if (poll) { clearInterval(poll); poll = null; }
+  }
+}
+
+/* ── 조각 ─────────────────────────────────────── */
+function strip(cur, s) {
+  const now = STAGES[cur] || STAGES[0];
+  return '<div class="wrap">' +
+    (DEMO ? '<button class="step" id="prev" onclick="stepDemo(-1)"' + (demoStep <= 0 ? ' disabled' : '') + '>' + I.prev + '이전</button>' : '') +
+    '<p class="here" aria-hidden="true">' + now[1] + '<small class="num">' + (cur + 1) + ' / ' + STAGES.length + ' 단계 · ' + WHO[now[2]] + '</small></p>' +
+    '<ol class="stages">' + STAGES.map((st, j) => '<li class="' + (j < cur ? 'done' : j === cur ? 'now ' + (s.exports ? '' : s.question ? 'human' : st[2]) : '') + '"' +
+      (j === cur ? ' aria-current="step"' : '') + '><span class="num">' + (j + 1) + '</span><span>' + st[1] + '</span><span class="who">' + WHO[st[2]] + '</span></li>').join('') + '</ol>' +
+    (DEMO ? '<button class="step" id="next" onclick="stepDemo(1)"' + (demoStep >= STAGES.length - 1 ? ' disabled' : '') + '>다음' + I.next + '</button>' : '') + '</div>';
+}
+
+function candidates(s, busy) {
+  return '<section aria-label="후보 ' + s.candidates.length + '개">' +
+    (s.shortfall ? '<div class="apart" style="margin-bottom:24px"><p class="note">' + esc(s.shortfall) + '</p><button onclick="widen()">30일로 넓히기</button></div>' : '') +
+    '<div class="cands">' + s.candidates.map((c, i) => {
+      const id = esc(c.id);
+      return '<article class="cand" onclick="rowPick(event,\'' + id + '\')"><input type="checkbox" id="cand-' + id + '" ' + (sel.has(c.id) ? 'checked' : '') +
+        ' onchange="pick(\'' + id + '\')"><span class="no num" aria-hidden="true">' + (i + 1) + RING + '</span>' +
+        '<div><h3><label for="cand-' + id + '">' + esc(c.title) + '</label></h3><p class="sum">' + esc(c.summary || '') + '</p><p class="facts">' +
+          '<span>' + (c.published ? '<b class="num">' + esc(c.published) + '</b>' : '게시일 미확인') + '</span>' +
+          (c.kind ? '<span>' + esc(c.kind) + '</span>' : '') +
+          (c.works ? '<span>작품 <b class="num">' + c.works + '점</b></span>' : '') +
+          (c.source ? '<span>원전 <b>' + esc(c.source) + '</b></span>' : '') +
+          (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">원문 보기</a>' : '') + '</p></div>' +
+        '<dl class="why">' + (c.value ? '<div><dt>고를 가치</dt><dd>' + esc(c.value) + '</dd></div>' : '') +
+          (c.uncertainty ? '<div class="miss"><dt>' + G.open + '확인 못 함</dt><dd>' + esc(c.uncertainty) + '</dd></div>' : '') + '</dl></article>';
+    }).join('') + '</div>' +
+    '<div class="actbar"><button class="decide" onclick="submitSel(' + s.selectionVersion + ')" ' + (busy ? 'disabled' : '') + '>선택하고 심층 검증</button>' +
+    '<span class="note" role="status"><b class="num" id="selN">' + sel.size + '</b>개 선택됨 (최대 3)</span></div></section>';
+}
+
+function verified(r) {
+  const one = k => {
+    const a = r[k[0]] || [];
+    return '<section' + (k[0] === 'verified' ? ' class="sure"' : '') + '><h3>' + G[k[2]] + k[1] + '<span class="num">' + a.length + '</span></h3>' +
+      (a.length ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="small">없음</p>') + '</section>';
+  };
+  return '<div class="quad">' + one(KINDS[0]) + '<div class="rest">' + KINDS.slice(1).map(one).join('') + '</div></div>' +
+    ((r.sources || []).length ? '<h3 class="refs-h">출처 ' + r.sources.length + '건</h3><ol class="refs">' + r.sources.map(x =>
+      '<li><span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title || x.url) + '</a>' +
+      (x.published ? ' <span class="small num">' + esc(x.published) + '</span>' : '') + '</span></li>').join('') + '</ol>' : '');
+}
+
+function judged(e) {
+  return '<dl class="judge"><div><dt>독자</dt><dd class="v">' + esc(e.audience) + '</dd><dd class="note">' + esc(e.why || '') + '</dd></div>' +
+    '<div><dt>형식</dt><dd class="v">' + esc(e.format) + '</dd><dd class="note">' + esc(e.formatWhy || '') + '</dd></div>' +
+    '<div class="wide"><dt>표지 후보</dt><dd><ul class="hooks">' + (e.hooks || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></dd></div></dl>';
+}
+
+function dummies(sb, busy) {
+  return '<div class="dummy">' + sb.cards.map(c => '<article><div class="pg"><p class="rl"><span class="num">' + c.n + '</span><span>' + esc(c.role || '') + '</span></p><span class="fpo" aria-hidden="true"></span>' +
+      '<h3>' + esc(c.title || '') + '</h3></div>' +
+      '<dl><div><dt>핵심</dt><dd>' + esc(c.body || '') + '</dd></div><div><dt>그림 계획</dt><dd>' + esc(c.imagePlan || '') + '</dd></div><div><dt>출처</dt><dd>' +
+      (c.source ? (/^https?:/.test(c.source) ? '<a href="' + esc(c.source) + '" target="_blank" rel="noopener">' + esc(host(c.source)) + '</a>' : esc(c.source)) : '-') +
+      '</dd></div></dl></article>').join('') + '</div>' +
+    (!sb.approved ? '<div class="actbar gap"><button class="decide" onclick="approve(\'storyboard\',' + sb.version + ')" ' + (busy ? 'disabled' : '') + '>기획 승인하고 제작</button>' +
+      '<button onclick="story()" ' + (busy ? 'disabled' : '') + '>다시 기획</button><span class="note">승인 전에는 이미지 제작을 시작하지 않습니다</span></div>' : '');
+}
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+
+/* 카드 */
+const MATCH = {
+  'exact': [G.ok, '작가 확인됨', 'Wikidata 작품 항목과 대조'],
+  'different-artist': [G.ne, '다른 화가', '같은 이야기의 다른 작품 — 색인의 작가를 적지 않았습니다'],
+  'unverified': [G.open, '대조 못 함', '작가의 영문 표기를 못 찾아 확인하지 못했습니다 — Commons 표기만 적었습니다'] };
+const matchOf = c => MATCH[c.match] ? '<span class="flag">' + MATCH[c.match][0] + MATCH[c.match][1] + '</span> <span class="small">' + MATCH[c.match][2] + '</span>' : '';
+const warnOf = c => (c.error ? '<span class="flag">' + G.ne + esc(c.error.reason) + '</span> ' : '') +
+  (c.render && c.render.bodyTruncated ? '<span class="flag">' + G.half + '본문 잘림</span> ' : '');
+/* 소식 카드는 사진을 잘라 두 색 망점으로 찍는다 — CC BY 그림은 «고쳐 썼다»고 밝혀야 한다 */
+const HOWTO = s => '글자는 이미지와 «따로» 얹었습니다' + (s.mode === 'myth' ? '' : ' · 사진은 잘라서 두 색 망점으로 찍었습니다');
+let shown = [];
+function proof(c, trim) {
+  return '<button class="proof" onclick="zoom(' + c.n + ')" aria-label="카드 ' + c.n + ' 크게 보기 — ' + esc(c.title || '') + '">' +
+    '<img src="' + esc(cardSrc(c)) + '" width="1080" height="1350" alt="" decoding="async">' + (trim ? '<span class="trim"></span>' : '') + '</button>';
+}
+function proofs(s) {
+  shown = s.cards;
+  return sect('카드 ' + s.cards.length + '장', '<div class="gal">' + s.cards.map(c => '<figure>' + proof(c, true) + '<figcaption><h3><span class="num">' + c.n + '.</span> ' + esc(c.title || '') + '</h3>' +
+      warnOf(c) + '<p class="small">' + (c.provenance ? '이미지 ' + esc(c.provenance.license || '') + ' · <a href="' + esc(c.provenance.pageUrl || '#') + '" target="_blank" rel="noopener">출처<span class="sr"> — 카드 ' + c.n + ' 그림</span></a>' : '배경 없음') + '</p>' +
+      (c.match ? '<p>' + matchOf(c) + '</p>' : '') +
+      (DEMO ? '' : '<div class="edit"><input id="t' + c.n + '" value="' + esc(c.title || '') + '" placeholder="제목" aria-label="카드 ' + c.n + ' 제목">' +
+        '<textarea id="b' + c.n + '" placeholder="본문" aria-label="카드 ' + c.n + ' 본문">' + esc(c.body || '') + '</textarea>' +
+        '<button onclick="revise(' + c.n + ')">이 카드만 수정</button></div>') + '</figcaption></figure>').join('') + '</div>' +
+    (DEMO ? '' : '<p class="note hint" id="revNote" role="status"></p><div class="actbar gap"><button class="decide" onclick="approve(\'final\',0)">최종 승인하고 내려받기</button>' +
+      '<span class="note">수정하면 최종 승인이 «해제»됩니다</span></div>'), HOWTO(s));
+}
+function laid(s) {
+  shown = s.cards;
+  return '<section aria-label="제작한 카드 ' + s.cards.length + '장"><div class="gal five">' + s.cards.map(c => '<figure>' + proof(c, true) +
+    '<figcaption><h3><span class="num">' + c.n + '.</span> ' + esc(c.title || '') + '</h3>' + warnOf(c) + '<p class="small">' +
+    (c.provenance ? '이미지 ' + esc(c.provenance.license || '') : '배경 없음') + '</p></figcaption></figure>').join('') + '</div></section>' + stageLog(s, 'produce');
+}
+function finished(s) {
+  shown = s.cards;
+  return '<section class="show" aria-label="완성된 카드 ' + s.cards.length + '장"><div class="set">' + s.cards.map(c => proof(c)).join('') + '</div></section>' +
+    sect('카드 ' + s.cards.length + '장', '<ul class="credits' + (s.cards.some(c => c.match || warnOf(c)) ? '' : ' plain') + '">' + s.cards.map(c => '<li><span class="num">' + c.n + '</span><b>' + esc(c.title || '') + '</b>' +
+      '<span class="note">' + (c.provenance ? '이미지 ' + esc(c.provenance.license || '') : '배경 없음') + '</span>' + (s.cards.some(x => x.match || warnOf(x)) ? '<span>' + warnOf(c) + matchOf(c) + '</span>' : '') +
+      (c.provenance ? '<a href="' + esc(c.provenance.pageUrl || '#') + '" target="_blank" rel="noopener">출처<span class="sr"> — 카드 ' + c.n + ' 그림</span></a>' : '<span></span>') + '</li>').join('') + '</ul>',
+      HOWTO(s));
+}
+function downloads(s) {
+  const z = '전체 ZIP (' + Math.round(s.exports.zipBytes / 1024) + ' KB)';
+  return '<div class="do">' + (DEMO ? '<button class="primary" disabled>' + I.down + z + '</button>'
+      : '<a class="btn primary" href="/files/' + esc(pid) + '/cardnews.zip">' + I.down + z + '</a>') +
+    '<a class="btn" href="' + (DEMO ? 'runs/' + esc(DEMO) + '-manifest.json' : '/files/' + esc(pid) + '/manifest.json') + '" target="_blank" rel="noopener">출처 · 이미지 기록</a></div>' +
+    '<p class="small hint">ZIP 에 카드별 PNG 와 <code>manifest.json</code>(출처 · 라이선스 · 조사 기준일)이 들어 있습니다.' +
+    (DEMO ? ' 데모에서는 ZIP 내려받기가 꺼져 있습니다. 출처 기록은 열립니다.' : '') + '</p><p class="sealed"><span class="stamp">최종 승인됨</span></p>';
+}
+function cardSrc(c) {
+  const n = String(c.n).padStart(2, '0');
+  return DEMO ? 'runs/' + DEMO + '-cards/card-' + n + '.jpg'
+              : '/files/' + pid + '/cards/card-' + n + '.png?v=' + ((c.render && c.render.sha256) || '0');
+}
+
+/* 기록 */
+function runWhat(r) {
+  return [esc(r.note || ''), r.ms ? (r.ms / 1000).toFixed(1) + 's' : '', r.webSearches ? '검색 ' + r.webSearches + '회' : '',
+    r.costUsd ? '$' + r.costUsd.toFixed(3) : '', r.reason ? '<b>' + esc(r.reason) + '</b>' : '',
+    r.backgroundUnchanged !== undefined ? '배경 ' + (r.backgroundUnchanged ? '유지됨' : '★바뀜') : ''].filter(Boolean).join(' · ');
+}
+function runTable(list, big) {
+  return '<table class="log' + (big ? ' big' : '') + '"><thead' + (big ? ' class="sr"' : '') + '><tr><th>때</th><th>주체</th><th>단계</th><th>내용</th></tr></thead><tbody>' + list.map(r =>
+    '<tr><td class="small num">' + new Date(r.at * 1000).toLocaleTimeString('ko') + '</td><td class="k ' + esc(r.kind) + '">' + (r.kind === 'human' ? '사람' : esc(r.kind)) +
+    '</td><td>' + esc(r.step || '') + '</td><td>' + runWhat(r) + '</td></tr>').join('') + '</tbody></table>';
+}
+function stageLog(s, step) {
+  const list = (s.runs || []).filter(r => r.step === step);
+  if (!list.length) return '<p class="note">아직 기록이 없습니다.</p>';
+  const ms = list.reduce((a, r) => a + (r.ms || 0), 0);
+  return '<section aria-label="' + (step === 'research' ? '조사' : '제작') + ' 기록">' +
+    (ms ? '<div class="took"><span class="elapsed">' + (ms / 1000).toFixed(1) + '<small>s</small></span></div>' : '') + runTable(list, true) + '</section>';
+}
+function stumble(e) {
+  return '<div class="err"><h3>' + esc(e.where) + ' · ' + esc(e.reason) + '</h3><pre>' + esc(noPath(e.detail).slice(0, 600)) + '</pre>' +
+    (e.retry ? '<p class="note">→ <b>' + esc(e.retry) + '</b></p>' : '') + '</div>';
+}
+function halt(e) {
+  return '<section class="halt" role="alert"><h2>' + I.alert + '무엇이 막혔나</h2><p>' + esc(e.where) + ' · ' + esc(e.reason) + '</p><pre>' +
+    esc(noPath(e.detail).slice(0, 600)) + '</pre>' + (e.retry ? '<p class="to">→ ' + esc(e.retry) + '</p>' : '') + '</section>';
+}
+
+/* 묻기 · 기다리기 */
+function asking(q) {
+  return '<section class="ask" aria-label="에이전트의 질문"><blockquote>' + esc(q.question) + '</blockquote>' + (q.why ? '<p class="note">' + esc(q.why) + '</p>' : '') +
+    '<div class="opts" id="qopts">' + (q.options || []).map((o, i) => '<button data-ans="' + i + '">' + esc(o) + '</button>').join('') + '</div>' +
+    '<form class="fields one" id="freeF"><div class="field"><label for="freeAns">또는 직접</label><input id="freeAns" placeholder="직접 입력"></div><button class="decide">보내기</button></form>' +
+    '<p class="small">새로고침해도 이 질문은 남습니다.</p></section>';
+}
+function waiting(s, making) {
+  const last = (s.runs || []).slice(-1)[0];
+  return '<section class="wait" aria-label="진행 중"><span class="elapsed" data-from="' + (last ? last.at : '') + '">00:00</span>' +
+    '<p class="doing">' + esc(making ? '카드를 만들고 있습니다' : (last && (last.note || last.step)) || '진행 중') + '</p>' +
+    '<div class="blank" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
+    '<div class="apart"><p class="note">' + (making ? '' : '웹 검색과 모델 호출은 <b>2~4분</b>까지 걸립니다. ') + '창을 닫아도 작업은 계속되고, 다시 열면 이어집니다.</p>' +
+    (making ? '' : '<button onclick="cancelRun()">작업 취소</button>') + '</div></section>';
+}
+function tick() {
+  const el = $('.elapsed[data-from]'); if (!el) return;
+  const sec = +el.dataset.from ? Math.max(0, Math.round(Date.now() / 1000 - el.dataset.from)) : 0;
+  el.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+}
+setInterval(tick, 1000);
+
+function stepDemo(d) {
+  const to = Math.min(STAGES.length - 1, Math.max(0, demoStep + d));
+  if (to === demoStep) return;
+  demoStep = to;
+  $('#col').innerHTML = ''; delete seen['#col'];
+  render().then(() => {
+    const c = $('#col'); c.classList.remove('enter'); void c.offsetWidth; c.classList.add('enter');
+    scrollTo(0, 0);
+  });
+}
+
+/* 크게 보기 — 한 장씩 넘겨 읽는다 */
+let at = 1;
+function zoom(n) { at = n; turn(0); if (!$('#lb').open) $('#lb').showModal(); }
+function turn(d) {
+  const i = shown.findIndex(c => c.n === at) + d, c = shown[i];
+  if (!c) return;
+  at = c.n; $('#lbImg').src = cardSrc(c); $('#lbImg').alt = '카드 ' + c.n + ' — ' + (c.title || '') + '. ' + (c.body || '');
+  $('#lbN').textContent = (i + 1) + ' / ' + shown.length;
+  $('#lbPrev').disabled = i === 0; $('#lbNext').disabled = i === shown.length - 1;
+}
+$('#lb').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
+$('#lb').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+/* ── 동작 ─────────────────────────────────────── */
+function rowPick(e, id) {
+  if (e.target.closest('a,label,input') || String(getSelection())) return;
+  pick(id);
+}
+/** 고르기는 «그 줄»만 바꾼다 — 목록을 통째로 다시 그리면 초점과 동그라미가 사라진다. */
+function pick(id) {
+  sel.has(id) ? sel.delete(id) : (sel.size < 3 && sel.add(id));
+  const box = document.getElementById('cand-' + id);
+  if (box) box.checked = sel.has(id);
+  const c = $('#selN'); if (c) c.textContent = sel.size;
+}
+async function submitSel(v) {
+  if (!sel.size) return alert('1~3개를 고르세요');
+  const r = await jpost('/api/projects/' + pid + '/selection', { candidateIds: Array.from(sel), version: v });
+  if (r.status !== 200) return alert(r.data.message || r.data.error);
+  await jpost('/api/projects/' + pid + '/deep', { requestId: rid() }); render();
+}
+async function answer(qid, v, a) {
+  if (!a) return;
+  const r = await jpost('/api/projects/' + pid + '/answers',
+    { questionId: qid, version: v, answer: a, requestId: rid() });
+  if (r.status !== 200) alert(r.data.message || r.data.error);
+  render();
+}
+async function story() { await jpost('/api/projects/' + pid + '/storyboard', { cards: 5, requestId: rid() }); render(); }
+async function approve(stage, v) {
+  const r = await jpost('/api/projects/' + pid + '/approve', { stage: stage, version: v, requestId: rid() });
+  if (r.status !== 200) alert(r.data.message || r.data.error);
+  if (!poll) watch(); render();
+}
+async function widen() { await jpost('/api/projects/' + pid + '/research', { widen: true, requestId: rid() }); render(); }
+/** ★취소 — 「끊었다」가 사실인지까지 화면에 적는다.
+ *  자식 프로세스를 실제로 죽였는지(processKilled)를 그대로 보여 준다. */
+async function cancelRun() {
+  if (!confirm('돌고 있는 작업을 끊습니다.\n이미 만들어진 결과물은 지우지 않습니다. 계속할까요?')) return;
+  const r = await jpost('/api/projects/' + pid + '/cancel', { requestId: rid() });
+  if (!r.data.ok) alert(r.data.detail || r.data.reason || '취소하지 못했습니다');
+  render();
+}
+async function revise(n) {
+  const r = await jpost('/api/projects/' + pid + '/revisions',
+    { cardNo: n, title: $('#t' + n).value, body: $('#b' + n).value, requestId: rid() });
+  const msg = r.data.ok
+    ? '카드 ' + n + ' 수정됨 — 배경 ' + (r.data.backgroundUnchanged ? '<b>그대로</b>(다시 받지 않음)' : '★바뀜') +
+      ' · 나머지 카드 ' + (r.data.otherCardsUnchanged ? '<b>유지됨</b>' : '★바뀜')
+    : '수정 실패: ' + esc((r.data.render && r.data.render.reason) || r.data.reason);
+  await render();
+  const el = $('#revNote'); if (el) el.innerHTML = msg;
+}
+boot();
+</script>
+</body>
+</html>

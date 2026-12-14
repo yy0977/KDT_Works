@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Atlas</title>
+<script>if(localStorage.getItem('theme')!=='light')document.documentElement.dataset.theme='dark';document.documentElement.lang=localStorage.getItem('lang')==='ko'?'ko':'en';</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312394a'/%3E%3Ccircle cx='21' cy='12' r='5' fill='%23ff7448'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="atlas-ui.css?v=1">
+<style>
+  .topbar{position:sticky;top:0;z-index:8;background:var(--page);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);height:56px;padding:0 var(--s5) 0 var(--s7)}
+  .back{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;font-size:15px;font-weight:650;text-decoration:none}
+  .back .ico{width:20px;height:20px;transition:transform .22s var(--ease)}
+  .back:hover .ico{transform:translateX(-4px)}
+  .topbar-right{display:flex;align-items:center;gap:var(--s5)}
+  .topbar .brand{font-size:15px;font-weight:650;color:var(--ink-3);order:-1}
+  html[lang="en"] .topbar .brand{display:none}   /* 영어에서는 왼쪽 돌아가기 글과 같은 말이라 한 번만 */
+
+  /* 펼친 면: 왼쪽 = 나라 이름 · 오른쪽 = 사진(없으면 그 나라 자리를 찍은 점 지도) */
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 57vw;height:clamp(480px,calc(100vh - 110px),780px)}
+  .hero-in{display:flex;flex-direction:column;min-width:0;padding:var(--s5) var(--s7) var(--s6)}
+  .crumb{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;align-items:center}
+  .crumb a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+  .crumb a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  .crumb .sep{margin:0 var(--s2)}
+  .crumb b{color:var(--ink);font-weight:650}
+  .hero .flagbox{margin-top:auto;width:184px}
+  .hero h1{font-size:96px;line-height:1.02;margin:var(--s5) 0 var(--s2) -.04em;text-wrap:initial}
+  .hero .sub{font-size:17px;color:var(--ink-2)}
+  .hero-photo{position:relative;background:var(--sea);color:var(--on-sea);overflow:hidden}
+  .hero-photo canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease}
+  .hero-photo.ok img{opacity:1}
+  .hero-photo.ok .pin{opacity:0}
+  .credit{position:absolute;right:0;bottom:0;background:var(--page);color:var(--ink-2);font-size:12px;line-height:1;padding:9px 12px}
+  .credit:empty{display:none}
+
+  .subnav{position:sticky;top:56px;z-index:7;background:var(--page);border-bottom:1px solid var(--line);padding:0 var(--s7)}
+  .subnav .chips{gap:0 var(--s6)}
+  .subnav a{text-decoration:none}
+
+  /* 항목: 왼쪽 = 이름 · 오른쪽 = 내용 */
+  .blk{scroll-margin-top:108px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:var(--s7);padding:var(--s8) var(--s7) 72px}
+  .blk.ruled{padding-top:0;scroll-margin-top:132px}
+  .blk.ruled::before{content:"";grid-column:1/-1;height:1px;background:var(--line-strong);margin-bottom:var(--s5)}
+  .blk h2{font-size:30px;letter-spacing:-.025em}
+  .body{min-width:0}
+  .lead-txt{grid-column:1/-1;font-size:clamp(26px,3.5vw,50px);line-height:1.24;max-width:24em;margin-bottom:var(--s7);text-wrap:balance}
+  html[lang="ko"] .lead-txt{letter-spacing:-.028em}
+  html[lang="en"] .lead-txt{font-size:clamp(24px,2.9vw,42px);font-stretch:108%;line-height:1.2}
+  #s-overview .body{grid-column:2}
+  .prose{max-width:40em;font-size:17px;line-height:1.85;color:var(--ink-2);white-space:pre-wrap;text-wrap:pretty}
+  html[lang="en"] .prose{line-height:1.7}
+  .prose.wait{color:transparent;min-height:8.2em;background:repeating-linear-gradient(to bottom,transparent 0 .62em,var(--line) .62em 1.02em,transparent 1.02em 1.85em)}
+  .prose.empty{color:var(--ink-3)}
+  .textlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:var(--s3);font-size:15px;font-weight:650;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px;text-decoration-color:var(--mark)}
+  .textlink .ico{width:17px;height:17px;transition:transform .2s var(--ease)}
+  .textlink:hover .ico{transform:translate(2px,-2px)}
+  .srcline{margin-top:var(--s4);font-size:13px;color:var(--ink-3)}
+  .srcline:empty{display:none}
+
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s6)}
+  .fact dt{font-size:14px;color:var(--ink-3)}
+  .fact dd{font-size:18px;font-weight:650;line-height:1.45;margin-top:2px;letter-spacing:-.015em}
+  .facts.two{margin-bottom:var(--s6)}
+
+  /* 40개국 자 — 눈금 하나가 나라 하나 */
+  .scales{margin-top:var(--s8);display:grid;gap:var(--s7)}
+  .scale .head{display:flex;align-items:baseline;gap:var(--s3)}
+  .scale .head span{font-size:14px;color:var(--ink-3)}
+  .scale .head b{font-family:var(--f-num);font-weight:800;font-stretch:110%;font-size:30px;line-height:1.1;letter-spacing:-.03em}
+  .rail{position:relative;height:44px;margin-top:var(--s3);border-bottom:1px solid var(--line-strong)}
+  .rail i{position:absolute;bottom:0;width:11px;height:100%;margin-left:-5.5px}
+  .rail i::after{content:"";position:absolute;left:5px;bottom:0;width:1px;height:16px;background:var(--ink-3)}
+  .rail i:hover::after{height:28px;width:2px;background:var(--ink)}
+  .rail i.me{z-index:1}
+  .rail i.me::after{left:3px;width:5px;height:100%;background:var(--mark)}
+  .ends{display:flex;justify-content:space-between;gap:var(--s4);margin-top:var(--s2);font-size:13px;color:var(--ink-3)}
+  .sv-cap{font-size:13px;color:var(--ink-3)}
+  small{font-size:.6em;font-weight:700;letter-spacing:-.01em;margin:0 .1em 0 .06em;white-space:pre}
+
+  /* 띠 — 바다(지리) · 주홍(알아두면) */
+  .geo{background:var(--sea);color:var(--on-sea);padding-top:0;padding-bottom:0;grid-template-columns:minmax(0,1fr) 50vw;padding-right:0}
+  .geo .txt{padding:var(--s8) 0}
+  .geo .prose{color:var(--on-sea);max-width:34em}
+  .geo .prose.wait{color:transparent;background-image:repeating-linear-gradient(to bottom,transparent 0 .62em,var(--sea-line) .62em 1.02em,transparent 1.02em 1.85em)}
+  .geo .srcline,.geo .k{color:var(--on-sea-2)}
+  .geo .map{position:relative;min-height:560px}
+  .geo .map>div{position:sticky;top:109px;height:min(calc(100vh - 109px),100%);min-height:560px;overflow:hidden}
+  .geo canvas{position:absolute;inset:0;width:100%;height:100%}
+  .coord{font-family:var(--f-num);font-weight:800;font-stretch:112%;font-size:34px;line-height:1.1;letter-spacing:-.03em;margin-top:var(--s5)}
+  .geo .tag{font-size:15px;margin-top:var(--s2)}
+  .k{font-size:14px;margin:var(--s6) 0 var(--s2)}
+  .nbrs{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s5);margin-bottom:var(--s6)}
+  .nbr{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;font-size:16px;font-weight:650;text-decoration:none}
+  a.nbr:hover{text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:2px;text-underline-offset:5px}
+  .nbr.static{font-weight:450;color:var(--on-sea-2)}
+  .nbr img{width:27px;height:18px;object-fit:contain}
+  .geo .prose.empty{margin:var(--s5) 0;color:var(--on-sea-2)}
+  .fun{background:var(--mark);color:var(--on-mark);padding-top:var(--s8);padding-bottom:var(--s8)}
+  .fun p{font-size:clamp(21px,2.15vw,31px);font-weight:700;line-height:1.5;letter-spacing:-.025em;text-wrap:pretty;max-width:26em}
+  html[lang="en"] .fun p{line-height:1.4}
+
+  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:var(--s6)}
+  .fig dt{font-size:14px;color:var(--ink-3)}
+  .fig dd{font-family:var(--f-num);font-weight:800;font-stretch:112%;font-size:46px;line-height:1.1;letter-spacing:-.035em;margin-top:var(--s1);font-variant-numeric:lining-nums}
+  .fig dd.word{font-family:var(--f-name);font-size:27px;line-height:1.25;margin-top:var(--s2);letter-spacing:-.02em}
+  .fig .sc-sub{font-size:13px;font-weight:450;font-stretch:100%;letter-spacing:0;color:var(--ink-3)}
+  .figs:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  .flagblk .flag{--fw:1!important;width:100%}
+  .flagblk p{font-size:clamp(18px,1.6vw,22px);line-height:1.75;letter-spacing:-.015em;margin-top:var(--s5);max-width:32em;text-wrap:pretty}
+  .flagblk.sq .flag{width:72%}
+
+  .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+  .rbtn{display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:0 var(--s4);border:1px solid var(--line-strong);background:none;font-size:16px;font-weight:650;text-align:left;line-height:1.3;transition:background .18s,border-color .18s}
+  .rbtn .ico{width:22px;height:22px}
+  .rbtn b{margin-left:auto;font-family:var(--f-num);font-weight:800;font-size:20px}
+  .rbtn:hover{border-color:var(--ink);background:var(--page-2)}
+  .rbtn:active{background:var(--line)}
+  .rbtn.on{background:var(--ink);border-color:var(--ink);color:var(--page)}
+  .rbtn.on .ico{fill:currentColor}
+  .body>.status{margin-top:var(--s4);color:var(--ink-2)}
+
+  .place{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .pimg{background:var(--page-2);aspect-ratio:3/2}
+  .pimg img{width:100%;height:100%;object-fit:cover}
+  .place.nophoto .pimg{display:none}
+  .place.nophoto{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
+  .place.nophoto .ptxt{grid-column:2}
+  .blk.place h2{font-size:15px;font-family:var(--f-text);font-weight:650;letter-spacing:-.01em;color:var(--ink-3)}
+  .place h3{font-size:clamp(28px,3.2vw,46px);margin:var(--s2) 0 var(--s5)}
+
+  .cmt{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:var(--s2) var(--s5);padding:var(--s4) 0;border-bottom:1px solid var(--line)}
+  .cmt:first-child{padding-top:0}
+  .cmt .who{font-weight:650;font-size:15px;line-height:1.5}
+  .cmt .when{display:block;font-weight:400;font-size:13px;color:var(--ink-3)}
+  .cmt .txt{white-space:pre-wrap;font-size:17px;line-height:1.6}
+  .cmt .del{border:0;background:none;min-height:32px;padding:0 var(--s2);font-size:13px;color:var(--ink-3);text-decoration:underline;text-underline-offset:4px}
+  .cmt .del:hover{color:var(--mark)}
+  .cmt-empty{color:var(--ink-3)}
+  .cmt-form{display:grid;gap:var(--s2);margin-top:var(--s6);max-width:40em}
+  .cmt-form label{font-size:14px;font-weight:650}
+  .cmt-form input,.cmt-form textarea{width:100%;border:1px solid var(--line-strong);border-radius:0;background:var(--page);padding:11px 14px;font-size:16px;line-height:1.6;margin-bottom:var(--s3)}
+  .cmt-form input{max-width:16em}
+  .cmt-form textarea{resize:vertical;min-height:104px}
+  .cmt-form ::placeholder{color:var(--ink-3);opacity:1}
+  .cmt-form :is(input,textarea):focus{outline:3px solid var(--focus);outline-offset:-1px;border-color:transparent}
+  .btn{justify-self:start;display:inline-flex;align-items:center;gap:var(--s2);min-height:52px;padding:0 var(--s5);border:0;background:var(--ink);color:var(--page);font-size:16px;font-weight:650;text-decoration:none;transition:background .18s}
+  .btn:hover{background:color-mix(in srgb,var(--ink) 84%,var(--mark))}
+  .btn .ico{width:20px;height:20px}
+  .cmt-off{margin-top:var(--s5);color:var(--ink-2)}
+
+  .rel{--tile:150px}
+  .rel .tile h3{font-size:17px;margin-top:var(--s3)}
+  .rel .tile{padding-top:var(--s4)}
+  .more{grid-template-columns:minmax(0,1fr);row-gap:var(--s6)}
+  .more::before{margin-bottom:0!important}
+  .end{padding:0 var(--s7) var(--s9)}
+
+  .notfound{display:grid;grid-template-columns:minmax(0,1fr) 43vw;min-height:calc(100vh - 56px)}
+  .notfound .txt{align-self:center;padding:var(--s7)}
+  .notfound h1{font-size:clamp(34px,4.6vw,66px)}
+  .notfound p{margin:var(--s5) 0 var(--s6);color:var(--ink-2);font-size:17px}
+  .notfound .map{position:relative;background:var(--sea);overflow:hidden}
+  .notfound canvas{position:absolute;inset:0;width:100%;height:100%}
+
+  @media (min-width:1700px){
+    .topbar,.hero-in,.subnav,.blk,.end,.notfound .txt{padding-left:var(--s8)}
+    .blk:not(.geo),.end{padding-right:var(--s8)}
+  }
+  @media (max-width:1080px){
+    .topbar{padding:0 22px 0 var(--s6)}
+    .hero{grid-template-columns:minmax(0,1fr);height:auto}
+    .hero-photo{order:-1;height:min(64vw,560px)}
+    .hero-in{padding:var(--s5) var(--s6) var(--s7)}
+    .hero .flagbox{margin-top:var(--s6);width:120px}
+    .subnav{padding:0 var(--s6)}
+    .blk{padding:var(--s7) var(--s6) var(--s8);column-gap:var(--s6);grid-template-columns:minmax(0,3fr) minmax(0,8fr)}
+    .blk h2{font-size:26px}
+    .geo{grid-template-columns:minmax(0,1fr);padding:0}
+    .geo .txt{padding:var(--s7) var(--s6)}
+    .geo .map{order:-1;min-height:0}
+    .geo .map>div{position:relative;top:0;height:min(64vw,480px);min-height:0}
+    .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .place{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .more{grid-template-columns:minmax(0,1fr)}
+    .actions{grid-template-columns:minmax(0,1fr)}
+    .end{padding:0 var(--s6) var(--s8)}
+    .notfound{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+    .notfound .map{min-height:60vw}
+  }
+  @media (max-width:720px){
+    .topbar{position:relative;padding:0 10px 0 20px}
+    .topbar .brand{display:none}
+    .subnav{top:0;padding:0 20px}
+    .subnav .chips{gap:0 22px;margin-inline:-20px;padding-inline:20px}
+    .hero-photo{height:72vw}
+    .hero-in{padding:var(--s4) 20px var(--s6)}
+    .hero .flagbox{margin-top:var(--s5);width:104px}
+    .hero h1{margin-top:var(--s4);margin-bottom:var(--s3)}
+    .blk,.place,.place.nophoto{grid-template-columns:minmax(0,1fr);row-gap:var(--s5);padding:var(--s7) 20px var(--s8);scroll-margin-top:52px}
+    .blk.ruled{scroll-margin-top:72px}
+    .place.nophoto .ptxt{grid-column:1}
+    .blk.ruled::before{margin-bottom:0}
+    #s-overview .body{grid-column:1}
+    .lead-txt{margin-bottom:0}
+    .prose,.cmt .txt{font-size:16px}
+    .geo{padding:0}
+    .geo .txt{padding:var(--s6) 20px var(--s7)}
+    .geo .map>div{height:84vw}
+    .scales{margin-top:var(--s7)}
+    .figs{grid-template-columns:1fr 1fr;gap:var(--s5) var(--s4)}
+    .fig dd{font-size:32px}
+    .fig dd.word{font-size:21px}
+    .cmt{grid-template-columns:minmax(0,1fr) auto}
+    .cmt .who{grid-column:1}
+    .cmt .when{display:inline;margin-left:var(--s2)}
+    .cmt .txt{grid-column:1/-1}
+    .cmt .del{grid-column:2;grid-row:1}
+    .rel{--tile:136px;column-gap:20px;row-gap:var(--s6)}
+    .end{padding:0 20px var(--s8)}
+    .notfound .txt{padding:var(--s7) 20px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="back" id="backLink" href="index.html">World Atlas</a>
+  <div class="topbar-right">
+    <div class="switches">
+      <div class="langsw" id="langsw" role="group" aria-label="Language"><button data-l="ko" lang="ko" aria-label="한국어">KO</button><button data-l="en" lang="en" aria-label="English">EN</button></div>
+      <button class="themebtn" id="themebtn"></button>
+    </div>
+    <span class="brand">World Atlas</span>
+  </div>
+</header>
+<main id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="atlas-data.js?v=1"></script>
+<script src="data.js?v=47"></script>
+<script src="atlas-ui.js?v=1"></script>
+<script>
+const code = new URLSearchParams(location.search).get('c');
+const c = code && countryByCode(code);
+const app = document.getElementById('app');
+let me = null;
+let THISVIEWS = null;   // 이 나라 조회수(백엔드)
+var BE = 'checking', BE_MSG = '';   // checking | off | on | fail — 상태 줄은 paintStatus 한 곳에서 그림
+
+const $langsw = document.getElementById('langsw');
+$langsw.querySelectorAll("button").forEach(b => b.onclick = () => { if(b.dataset.l===LANG) return; setLang(b.dataset.l); rerender(); });
+document.getElementById('themebtn').onclick = () => Theme.toggle();
+function applyLangBits(){
+  document.documentElement.lang = LANG;
+  $langsw.querySelectorAll("button").forEach(b => { b.classList.toggle('on', b.dataset.l===LANG); b.setAttribute('aria-pressed', b.dataset.l===LANG); });
+  $langsw.setAttribute('aria-label', ui('lang'));
+  document.getElementById('backLink').innerHTML = icon('arrowL') + esc(plain(t('back')));
+  Theme.paint();
+}
+
+if(!c) notFound(); else start();
+
+function notFound(){
+  applyLangBits();
+  document.title = t('docTitle');
+  app.innerHTML = `<div class="notfound">
+    <div class="txt"><h1 class="name">${t('nfTitle')}</h1>
+      <p>${t('nfDesc')}</p>
+      <a class="btn" href="index.html">${icon('arrowL')}${esc(plain(t('nfBack')))}</a></div>
+    <div class="map"><canvas id="nfMap" aria-hidden="true"></canvas></div>
+  </div>`;
+  new Globe(document.getElementById('nfMap'), { fit:'tall', zoom:.455, dots:15000, center:[22,104], spin:true, points:places() });
+}
+function start(){
+  applyLangBits();
+  document.title = `${L.name(c)} · ${t('docTitle')}`;
+  render();
+  loadHero();
+  loadAbout();
+  loadTopics();
+  initSubnavSpy();
+  initAuth();
+}
+async function loadAbout(){
+  const el = document.getElementById('aboutText'); if(!el) return;
+  const w = await fetchWiki(L.name(c), LANG);
+  if(w && w.extract && w.extract.length > 40){
+    el.textContent = glue(w.extract); el.classList.remove('wait');
+    const more = document.getElementById('aboutMore'); if(more) more.style.display = '';
+  } else { el.style.display = 'none'; }
+}
+// ===== 인접국 칩 =====
+function nbrChip(n){
+  if(n.inAtlas){ const cc=countryByCode(n.code); const nm=cc?L.name(cc):n.name; return `<a class="nbr" href="country.html?c=${n.code}"><img src="flags/${n.code}.svg" alt="">${esc(nm)}</a>`; }
+  return `<span class="nbr static">${esc(n.name)}</span>`;
+}
+// ===== 주제별 위키백과 요약(지리·역사·문화) — 런타임 fetch + 폴백 =====
+function wikiTopics(){
+  if(LANG==='en'){ const n=c.nameEn; return {geo:`Geography of ${n}`, hist:`History of ${n}`, cult:`Culture of ${n}`}; }
+  const n=c.name; return {geo:`${n}의 지리`, hist:`${n}의 역사`, cult:`${n}의 문화`};
+}
+async function loadTopic(title, textId, srcId){
+  const el=document.getElementById(textId); if(!el) return;
+  const w=await fetchWiki(title, LANG);
+  el.classList.remove('wait');
+  if(w && w.extract && w.extract.length>40){
+    el.textContent=glue(w.extract); el.classList.remove('empty');
+    const s=document.getElementById(srcId); if(s) s.innerHTML=`${t('srcWiki')} · <a href="${w.url||('https://'+LANG+'.wikipedia.org/wiki/'+encodeURIComponent(title))}" target="_blank" rel="noopener">${esc(w.title||title)}</a>`;
+  } else { el.textContent=t('noData'); el.classList.add('empty'); }
+}
+function loadTopics(){ const tp=wikiTopics(); loadTopic(tp.geo,'geoText','geoSrc'); loadTopic(tp.hist,'histText','histSrc'); loadTopic(tp.cult,'cultText','cultSrc'); }
+// ===== 서브내비 스크롤 스파이 =====
+// ★var로 선언(let이면 start()가 선언 전 호출돼 TDZ 크래시 → 이후 initAuth 미실행 → me=null → 댓글 RLS 실패)
+var spyOn=false;
+function initSubnavSpy(){
+  if(spyOn) return; spyOn=true;
+  addEventListener('scroll', ()=>{
+    const links=[...document.querySelectorAll('.subnav a')]; if(!links.length) return;
+    let cur=null;
+    links.forEach(a=>{ const s=document.querySelector(a.getAttribute('href')); if(s && s.getBoundingClientRect().top<=160) cur=a; });
+    links.forEach(a=>{ const on=a===cur; if(on===a.classList.contains('on')) return;
+      a.classList.toggle('on', on); on ? a.setAttribute('aria-current','true') : a.removeAttribute('aria-current');
+      if(on){ const box=a.parentNode; box.scrollTo({left:a.offsetLeft-box.clientWidth/2+a.offsetWidth/2}); } });
+  }, {passive:true});
+}
+// 언어 전환 시: DOM 재구성 + 히어로 다시 로드 + (로그인 상태면) 카운트/댓글 재표시
+function rerender(){
+  if(!c) return notFound();
+  applyLangBits();
+  document.title = `${L.name(c)} · ${t('docTitle')}`;
+  render();
+  loadHero();
+  loadAbout();
+  loadTopics();
+  if(me){ loadMarks(); loadComments(); }
+  else { updateViewsFact(); }
+}
+
+// ===== 자리 · 지도 · 이름 맞춤 =====
+// 나라를 가운데 둔 점 지도(멈춘 그림) — 사진 자리와 지리 항목이 같이 쓴다
+function drawMap(cv, pin){
+  const M = atlasMeta(code); if(!cv || !M || !M.latlng) return;
+  const big = c.area > 4e6;
+  const g = new Globe(cv, { fit:'cover', zoom:big ? .56 : .86, dots:big ? 17000 : 30000, center:M.latlng, grid:big ? 30 : 15, mark:5, points:places(),
+    onpin(p){ if(!pin || !p) return; pin.innerHTML = `<b>${esc(L.name(c))}</b><span>${esc(L.capital(c).split("·")[0].split("(")[0])}</span>`;
+      pin.style.transform = `translate(${p.q[0]+26}px,${p.q[1]-pin.offsetHeight/2}px)`; pin.classList.add('on'); } });
+  g.active = code; g.draw();
+}
+function places(){ return COUNTRIES.map(x => { const cc=flagCode(x.flag), m=atlasMeta(cc); return m&&m.latlng ? { code:cc, c:x, lat:m.latlng[0], lon:m.latlng[1] } : null; }).filter(Boolean); }
+// 나라 이름을 왼쪽 면의 폭에 맞춘다 — 지도 글자처럼. 라틴은 글자 폭(125 → 76%)을 먼저 줄이고, 그래도 넘치면 크기를 줄인다.
+function fitName(){
+  const h = document.querySelector('.hero h1'); if(!h) return;
+  const W = h.parentNode.clientWidth - parseFloat(getComputedStyle(h.parentNode).paddingLeft)*2, max = innerWidth<=720 ? 76 : innerWidth<=1080 ? 112 : Math.min(150, innerWidth*.094);
+  const words = h.textContent.split(/\s+/), cx = document.createElement('span'); cx.className='name'; cx.style.cssText='position:absolute;visibility:hidden;white-space:nowrap'; document.body.append(cx);
+  const widest = (px,st) => { cx.style.fontSize=px+'px'; cx.style.fontStretch=st+'%'; return Math.max(...words.map(w => { cx.textContent=w; return cx.offsetWidth; })); };
+  let st = 125, px = words.length>2 ? max*.74 : max;
+  if(LANG==='en'){ while(st>76 && widest(px,st)>W) st-=3; }
+  const w = widest(px,st); if(w>W) px = Math.floor(px*W/w);
+  cx.remove(); h.style.fontSize = px+'px'; h.style.fontStretch = st+'%';
+}
+addEventListener('resize', fitName);
+if(document.fonts) document.fonts.addEventListener('loadingdone', fitName);
+
+// 숫자 뒤 단위만 작게(값은 그대로)
+function unit(s){ return esc(String(s)).replace(/\s*(?:[가-힣]+(?:\s+[가-힣]+)*|\byrs\b|km²)/g, m => `<small>${m}</small>`); }
+// 40개국 자: 눈금 하나 = 나라 하나(로그 눈금)
+function scaleStrip(label, get, fmt){
+  const all = COUNTRIES.map(x => ({ x, v:get(x), l:Math.log10(get(x)+1) })).sort((a,b)=>a.v-b.v), lo=all[0].l, hi=all[all.length-1].l;
+  const tick = a => `<i class="${a.x===c?'me':''}" style="left:${((a.l-lo)/(hi-lo)*100).toFixed(2)}%" title="${esc(L.name(a.x))} · ${fmt(a.v)}"></i>`;
+  const end = a => `<span>${esc(L.name(a.x))} <span class="num">${fmt(a.v)}</span></span>`;
+  return `<div class="scale" role="img" aria-label="${label} ${fmt(get(c))}"><div class="head"><span>${label}</span><b>${unit(fmt(get(c)))}</b></div><div class="rail">${all.map(tick).join('')}</div><div class="ends">${end(all[0])}${end(all[all.length-1])}</div></div>`;
+}
+function fact(k, v, attr=''){ return `<div class="fact"><dt>${k}</dt><dd ${attr}>${v}</dd></div>`; }
+function fig(k, v, cls='', sub=''){ return `<div class="fig"><dt>${k}</dt><dd class="${cls}">${v}</dd>${sub?`<dd class="sc-sub num">${sub}</dd>`:''}</div>`; }
+
+function render(){
+  const related = COUNTRIES.filter(x => x.region===c.region && x.id!==c.id);
+  const M = atlasMeta(code), E = (M && M.econ) || {};
+  const svCap = LANG==='en' ? 'Relative size among 40 countries (log scale)' : '40개국 대비 상대 규모 (로그 스케일)';
+  const wiki = s => `https://${LANG}.wikipedia.org/wiki/${encodeURIComponent(s)}`;
+  app.innerHTML = `
+    <div class="hero">
+      <div class="hero-in">
+        <nav class="crumb" aria-label="${t('crumbAtlas')}">
+          <a href="index.html">${t('crumbAtlas')}</a><span class="sep" aria-hidden="true">/</span>
+          <a href="index.html?region=${encodeURIComponent(c.region)}">${esc(regionLabel(c.region))}</a><span class="sep" aria-hidden="true">/</span>
+          <b>${esc(L.name(c))}</b>
+        </nav>
+        <div class="flagbox">${flagImg(code, esc(L.name(c)))}</div>
+        <h1 class="name">${esc(L.name(c))}</h1>
+        <p class="sub">${esc(LANG==='en'?c.name:c.nameEn)} · ${esc(regionLabel(c.region))}</p>
+      </div>
+      <div class="hero-photo" id="hero">
+        <canvas id="heroMap" aria-hidden="true"></canvas><div class="pin" id="heroPin" aria-hidden="true"></div>
+        <span class="credit" id="heroCredit"></span>
+      </div>
+    </div>
+
+    <nav class="subnav" aria-label="${ui('sections')}"><div class="chips" id="subnav">
+      ${[['overview','ovOverview'],['glance','secAtaGlance'],['geo','secGeo'],['hist','secHist'],['cult','secCult'],['people','secPeople'],['econ','secEcon'],['places','secPlaces']].map(([i,k]) => `<a class="chip" href="#s-${i}">${t(k)}</a>`).join('')}
+    </div></nav>
+
+    <section class="blk" id="s-overview">
+      <p class="lead-txt name">${esc(glue(L.desc(c)))}</p>
+      <div class="body">
+        <p class="prose wait" id="aboutText">${t('loadingWiki')}</p>
+        <a class="textlink" id="aboutMore" href="${wiki(L.name(c))}" target="_blank" rel="noopener" style="display:none">${LANG==='en'?'Read more on Wikipedia':'위키백과에서 더 보기'}${icon('out')}</a>
+      </div>
+    </section>
+
+    <section class="blk ruled" id="s-glance">
+      <h2 class="name">${t('secAtaGlance')}</h2>
+      <div class="body">
+        <dl class="facts">
+          ${fact(t('kCapital'), esc(list(L.capital(c))))}
+          ${M&&M.subregion ? fact(t('kSubregion'), esc(M.subregion)) : ''}
+          ${fact(t('kPop'), fmtPop(c.population), 'class="num"')}
+          ${fact(t('kArea'), fmtArea(c.area), 'class="num"')}
+          ${fact(t('kLang'), esc(list(L.languages(c))))}
+          ${fact(t('kRel'), esc(list(L.religion(c))))}
+          ${fact(t('kCur'), esc(L.currency(c)))}
+          ${fact(t('kDial'), esc(c.dial), 'class="num"')}
+          ${fact(t('kViews'), '…', 'class="num" id="factViews"')}
+        </dl>
+        <div class="scales">
+          ${scaleStrip(t('kPop'), x=>x.population, fmtPop)}
+          ${scaleStrip(t('kArea'), x=>x.area, fmtArea)}
+          <p class="sv-cap">${esc(svCap)}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="blk geo" id="s-geo">
+      <div class="txt">
+        <h2 class="name">${t('secGeo')}</h2>
+        ${M&&M.latlng ? `<p class="coord">${M.latlng[0].toFixed(1)}, ${M.latlng[1].toFixed(1)}</p>` : ''}
+        <p class="tag">${M?(M.landlocked?t('vLandlockedY'):t('vLandlockedN')):''}</p>
+        ${M&&M.latlng ? `<a class="textlink" href="https://www.openstreetmap.org/#map=4/${M.latlng[0]}/${M.latlng[1]}" target="_blank" rel="noopener">${esc(plain(t('openMap')))}${icon('out')}</a>` : ''}
+        ${M&&M.neighbors&&M.neighbors.length ? `<p class="k">${t('kNaviBorders')}</p><div class="nbrs">${M.neighbors.map(nbrChip).join('')}</div>` : `<p class="prose empty">${t('noNeighbors')}</p>`}
+        <p class="prose wait" id="geoText">${t('loadingWiki')}</p>
+        <div class="srcline" id="geoSrc"></div>
+      </div>
+      <div class="map"><div><canvas id="geoMap" role="img" aria-label="${ui('map')} — ${esc(L.name(c))}"></canvas><div class="pin" id="geoPin" aria-hidden="true"></div></div></div>
+    </section>
+
+    <section class="blk" id="s-hist">
+      <h2 class="name">${t('secHist')}</h2>
+      <div class="body"><p class="prose wait" id="histText">${t('loadingWiki')}</p><div class="srcline" id="histSrc"></div></div>
+    </section>
+
+    <section class="blk ruled" id="s-cult">
+      <h2 class="name">${t('secCult')}</h2>
+      <div class="body">
+        <dl class="facts two">${fact(t('kLang'), esc(list(L.languages(c))))}${fact(t('kRel'), esc(list(L.religion(c))))}</dl>
+        <p class="prose wait" id="cultText">${t('loadingWiki')}</p><div class="srcline" id="cultSrc"></div>
+      </div>
+    </section>
+
+    <section class="blk ruled" id="s-people">
+      <h2 class="name">${t('secPeople')}</h2>
+      <div class="body">
+        <dl class="figs">
+          ${fig(t('kPop'), unit(fmtPop(c.population)))}
+          ${E.lifeExp ? fig(t('kLifeExp'), unit(`${E.lifeExp} ${t('yearsUnit')}`)) : ''}
+          ${E.urban ? fig(t('kUrban'), `${E.urban}%`) : ''}
+          ${M&&M.demonym ? fig(t('kDemonym'), esc(M.demonym), 'word') : ''}
+        </dl>
+        ${E.year ? `<div class="srcline">${t('srcWB')} · ${E.year}</div>` : ''}
+      </div>
+    </section>
+
+    <section class="blk ruled" id="s-econ">
+      <h2 class="name">${t('secEcon')}</h2>
+      <div class="body">
+        <dl class="figs">
+          ${E.gdp ? fig(t('kGDP'), fmtUSD(E.gdp), '', E.year||'') : ''}
+          ${E.gdppc ? fig(t('kGDPpc'), fmtUSD(E.gdppc), '', E.year||'') : ''}
+          ${fig(t('kCur'), esc(L.currency(c)), 'word')}
+        </dl>
+        ${E.gdp ? `<div class="srcline">${t('srcWB')}</div>` : ''}
+      </div>
+    </section>
+
+    <section class="blk ruled flagblk ${(FLAG_W[code]||1)<.8?'sq':''}" id="s-flag">
+      <div>${flagImg(code, LANG==='en' ? `Flag of ${esc(L.name(c))}` : `${esc(L.name(c))} 국기`)}</div>
+      <div class="body"><h2 class="name">${LANG==='en'?'The Flag':'국기 이야기'}</h2><p>${esc(glue(flagMeaning(code)))}</p></div>
+    </section>
+
+    <section class="blk ruled">
+      <h2 class="name">${t('ovMark')}</h2>
+      <div class="body">
+        <div class="actions">
+          <button class="rbtn" id="bVisited" aria-pressed="false" onclick="toggleMark('visited')">${icon('plane')}${t('visited')} <b id="cVisited">${baseCount(code,'visited')}</b></button>
+          <button class="rbtn wish" id="bWish" aria-pressed="false" onclick="toggleMark('wish')">${icon('heart')}${t('wish')} <b id="cWish">${baseCount(code,'wish')}</b></button>
+          <button class="rbtn fav" id="bFav" aria-pressed="false" onclick="toggleFav()">${icon('star')}${esc(plain(t('markFavOff')))}</button>
+        </div>
+        <p class="status" id="authline" role="status" data-s="checking"></p>
+      </div>
+    </section>
+
+    <section class="blk ruled place" id="s-places">
+      <div class="pimg" id="placeImg"></div>
+      <div class="ptxt">
+        <h2>${t('ovLandmark')}</h2>
+        <h3 class="name" id="placeName">${esc(L.landmark(c))}</h3>
+        <p class="prose wait" id="placeText">${t('loadingWiki')}</p>
+        <a class="textlink" id="placeLink" href="${wiki(L.landmark(c))}" target="_blank" rel="noopener">${esc(plain(t('wikiMore')))}${icon('out')}</a>
+      </div>
+    </section>
+
+    <section class="blk fun">
+      <h2 class="name">${t('ovKnow')}</h2>
+      <div class="body"><p>${esc(list(glue(L.fun(c))))}</p></div>
+    </section>
+
+    <section class="blk">
+      <h2 class="name">${t('ovComments')}</h2>
+      <div class="body">
+        <div class="cmt-list" id="cmtList"><div class="cmt-empty">${sb ? t('cmtLoading') : t('cmtOffList')}</div></div>
+        ${ sb ? `<div class="cmt-form">
+            <label for="cmtNick">${t('cmtNick')}</label>
+            <input id="cmtNick" maxlength="20" autocomplete="nickname" value="${esc(localStorage.getItem('nick')||'')}">
+            <label for="cmtBody">${t('ovComments')}</label>
+            <textarea id="cmtBody" maxlength="300" placeholder="${t('cmtBody')}"></textarea>
+            <button class="btn" onclick="postComment()">${t('cmtPost')}</button>
+          </div>` : `<p class="cmt-off">${t('cmtOff')}</p>` }
+      </div>
+    </section>
+
+    <section class="blk ruled more">
+      <h2 class="name">${t('ovMoreIn')} ${esc(regionLabel(c.region))}</h2>
+      <div class="sheet-grid rel">
+        ${related.map(r => { const rc=flagCode(r.flag); return `<article class="tile">
+          <div class="box">${flagImg(rc, '', 'loading="lazy"')}</div>
+          <h3 class="name"><a href="country.html?c=${rc}">${esc(L.name(r))}</a></h3><div class="en">${esc(LANG==='en'?r.name:r.nameEn)}</div>
+        </article>`; }).join("")}
+      </div>
+    </section>
+
+    <div class="end"><a class="btn" href="index.html">${icon('arrowL')}${esc(plain(t('backToAll')))}</a></div>`;
+  fitName();
+  drawMap(document.getElementById('heroMap'), document.getElementById('heroPin'));
+  drawMap(document.getElementById('geoMap'), document.getElementById('geoPin'));
+  paintStatus();
+  updateViewsFact();
+  renderCommentList([]);   // 시드 댓글 먼저 표시(백엔드 연결되면 실제 댓글이 위에 합쳐짐)
+}
+
+function updateViewsFact(){
+  const el = document.getElementById('factViews'); if(!el) return;
+  el.textContent = (THISVIEWS != null) ? (LANG==='en' ? `${THISVIEWS.toLocaleString()} ${t('viewsShort')}` : `${THISVIEWS.toLocaleString()}회`) : (sb && BE!=='fail' ? '…' : '—');
+}
+
+// ===== 히어로/명소 이미지 (위키백과: 현재 언어) =====
+// 위키미디어 원본은 한 장에 5MB 를 넘기도 해서 머리가 오래 비어 보였다 → 화면 폭에 맞는 판을 먼저 부르고, 안 되면 원본.
+function photoUrls(u, need){
+  const m = u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)(?:thumb\/)?(\w\/\w\w\/)([^\/]+)(?:\/\d+px-[^\/]+)?$/);
+  const w = need<=960 ? 960 : need<=1280 ? 1280 : 1920;
+  return m ? [`${m[1]}thumb/${m[2]}${m[3]}/${w}px-${m[3]}`, u] : [u];
+}
+function showPhoto(urls, ok, fail){
+  if(!urls.length) return fail();
+  const im = new Image(); im.decoding = 'async'; im.fetchPriority = 'high';
+  im.onload = () => ok(im, urls[0]); im.onerror = () => showPhoto(urls.slice(1), ok, fail); im.src = urls[0];
+}
+async function loadHero(){
+  const hero = document.getElementById('hero'); if(!hero) return;
+  const pos = c.heroPos || 'center 35%';
+  const isFlag = u => !u || /Flag_of|\.svg(\?|$)/i.test(u);   // 국기/벡터는 히어로에서 제외
+  // 1) 히어로 이미지 — 큐레이션된 c.heroImg(각 나라 대표 실사)를 우선. 없을 때만 위키 폴백.
+  let img = c.heroImg || null;
+  if(!img){
+    const heroTitle = LANG==='en' ? (c.heroTitleEn || L.landmark(c)) : (c.heroTitle || c.landmark);
+    let hi = await fetchWiki(heroTitle, LANG);
+    if(!hi || !hi.img || isFlag(hi.img)){ const w2 = await fetchWiki(L.name(c), LANG); if(w2 && w2.img && !isFlag(w2.img)) hi = w2; }
+    if(hi && hi.img && !isFlag(hi.img)) img = hi.img;
+  }
+  const place = document.getElementById('s-places');
+  showPhoto(img ? photoUrls(img, Math.max(hero.clientWidth, hero.clientHeight*1.5)*Math.min(devicePixelRatio||1, 2)) : [], (im, url) => {
+    im.alt = L.landmark(c); im.style.objectPosition = pos;
+    hero.insertBefore(im, document.getElementById('heroCredit')); im.offsetWidth; hero.classList.add('ok');
+    const hc = document.getElementById('heroCredit'); if(hc) hc.textContent = t('photoCredit');
+    const pimg = document.getElementById('placeImg'); if(pimg) pimg.innerHTML = `<img src="${esc(url)}" alt="" style="object-position:${esc(pos)}">`;
+  }, () => { if(place) place.classList.add('nophoto'); });   // 사진이 안 오면 — 머리 = 점 지도 그대로 · 명소 = 글만
+  // 2) 대표 명소 해설 — landmark 기준 위키 요약(있으면).
+  const lm = await fetchWiki(L.landmark(c), LANG);
+  const extract = (lm && lm.extract) || "";
+  const pt = document.getElementById('placeText');
+  if(pt){ pt.textContent = extract ? glue(extract) : (LANG==='en' ? `${L.landmark(c)}, the landmark of ${L.name(c)}.` : `${c.name}의 대표 명소인 ${c.landmark}입니다.`); pt.classList.remove('wait'); }
+}
+
+// ===== 백엔드 (Supabase) =====
+function paintStatus(){
+  const line = document.getElementById('authline'); if(!line) return;
+  line.dataset.s = BE; line.title = BE==='fail' ? plain(t('beFail')) + ' ' + BE_MSG : '';   // 조용한 한 줄 · 까닭은 title 에
+  line.textContent = BE==='fail' ? ui('offline') : plain(t({checking:'beChecking', off:'beOffCountry', on:'beOn'}[BE]));
+}
+function nudge(){ const l = document.getElementById('authline'); l.classList.remove('nudge'); l.offsetWidth; l.classList.add('nudge'); }   // 저장할 곳이 없을 때 까닭 줄을 짚어 준다
+async function initAuth(){
+  if(!sb){ BE='off'; paintStatus(); updateViewsFact(); return; }
+  try{
+    let { data:{ user } } = await sb.auth.getUser();
+    if(!user){ const r = await sb.auth.signInAnonymously(); if(r.error) throw r.error; user = r.data.user; }
+    me = user.id;
+    BE='on'; paintStatus();
+    await logView(code, me);        // 이 나라 조회 기록(세션 1회)
+    await loadMarks();
+    loadComments();
+  }catch(e){ BE='fail'; BE_MSG=e.message; paintStatus(); updateViewsFact(); }
+}
+async function loadMarks(){
+  const [all, mine, fav, vc] = await Promise.all([
+    sb.from('d_hw_atlas_country_marks').select('kind').eq('code', code),
+    sb.from('d_hw_atlas_country_marks').select('kind').eq('code', code).eq('user_id', me),
+    sb.from('d_hw_atlas_favorites').select('code').eq('code', code).eq('user_id', me),
+    getViewCounts()
+  ]);
+  const cnt = {visited:0, wish:0}; (all.data||[]).forEach(r => cnt[r.kind]!==undefined && cnt[r.kind]++);
+  const bv=document.getElementById('cVisited'), bw=document.getElementById('cWish');
+  if(bv) bv.textContent = baseCount(code,'visited') + cnt.visited; if(bw) bw.textContent = baseCount(code,'wish') + cnt.wish;
+  const myset = new Set((mine.data||[]).map(r=>r.kind));
+  const eV=document.getElementById('bVisited'), eW=document.getElementById('bWish');
+  const set = (el, on) => { if(el){ el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); } };
+  set(eV, myset.has('visited')); set(eW, myset.has('wish'));
+  const fon = (fav.data||[]).length>0;
+  const bf = document.getElementById('bFav'); if(bf){ set(bf, fon); bf.innerHTML = icon('star') + esc(plain(fon ? t('markFavOn') : t('markFavOff'))); }
+  THISVIEWS = (vc && vc[code]) || 0; updateViewsFact();
+}
+async function toggleMark(kind){
+  if(!sb){ alert(t('beNeed')); return; }
+  if(!me) return nudge();
+  const on = document.getElementById(kind==='visited'?'bVisited':'bWish').classList.contains('on');
+  if(on){ await sb.from('d_hw_atlas_country_marks').delete().match({user_id:me, code, kind}); }
+  else  { await sb.from('d_hw_atlas_country_marks').insert({user_id:me, code, kind}); }
+  loadMarks();
+}
+async function toggleFav(){
+  if(!sb){ alert(t('beNeed')); return; }
+  if(!me) return nudge();
+  const on = document.getElementById('bFav').classList.contains('on');
+  if(on){ await sb.from('d_hw_atlas_favorites').delete().match({user_id:me, code}); }
+  else  { await sb.from('d_hw_atlas_favorites').insert({user_id:me, code}); }
+  loadMarks();
+}
+function renderCommentList(dbData){
+  const list = document.getElementById('cmtList'); if(!list) return;
+  const now = Date.now();
+  const seeds = (typeof SEED_COMMENTS!=='undefined' ? (SEED_COMMENTS[code]||[]) : []).map((s,i)=>({
+    id:'seed'+i, nickname:s.n, body:s.b, user_id:'seed', created_at:new Date(now - s.d*86400000).toISOString()
+  }));
+  const all = [...(dbData||[]), ...seeds].sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
+  if(!all.length){ list.innerHTML = `<div class="cmt-empty">${t('cmtEmpty')}</div>`; return; }
+  const loc = LANG==='en' ? 'en-US' : 'ko-KR';
+  list.innerHTML = all.map(cm => `<div class="cmt">
+      <div class="who">${esc(cm.nickname)}<span class="when num">${new Date(cm.created_at).toLocaleDateString(loc,{month:'short',day:'numeric'})}</span></div>
+      <div class="txt">${esc(cm.body)}</div>
+      ${cm.user_id===me ? `<button class="del" onclick="delComment(${cm.id})">${t('cmtDel')}</button>` : ""}
+    </div>`).join("");
+}
+async function loadComments(){
+  const { data, error } = await sb.from('d_hw_atlas_comments').select('*').eq('code', code).order('created_at', {ascending:false});
+  renderCommentList(error ? [] : data);   // 에러여도 시드 댓글은 표시
+}
+async function postComment(){
+  const nick = (document.getElementById('cmtNick').value||"").trim(), body = (document.getElementById('cmtBody').value||"").trim();
+  if(!nick || !body){ alert(t('cmtNeedBoth')); return; }
+  localStorage.setItem('nick', nick);
+  const { error } = await sb.from('d_hw_atlas_comments').insert({ code, user_id:me, nickname:nick.slice(0,20), body:body.slice(0,300) });
+  if(error){ alert((LANG==='en'?"Failed: ":"등록 실패: ") + error.message); return; }
+  document.getElementById('cmtBody').value = "";
+  loadComments();
+}
+async function delComment(id){
+  if(!confirm(t('cmtDelConfirm'))) return;
+  const { error } = await sb.from('d_hw_atlas_comments').delete().eq('id', id);
+  if(error){ alert((LANG==='en'?"Delete failed: ":"삭제 실패: ") + error.message); return; }
+  loadComments();
+}
+</script>
+</body>
+</html>

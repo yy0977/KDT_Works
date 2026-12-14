@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Atlas</title>
+<script>if(localStorage.getItem('theme')!=='light')document.documentElement.dataset.theme='dark';document.documentElement.lang=localStorage.getItem('lang')==='ko'?'ko':'en';</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312394a'/%3E%3Ccircle cx='21' cy='12' r='5' fill='%23ff7448'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="atlas-ui.css?v=1">
+<style>
+  /* 펼친 지도첩: 왼쪽 = 찾아보기 · 오른쪽 = 지구본(따라 내려옴) */
+  .spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,43vw);grid-template-rows:auto 1fr auto}
+  .bar{position:absolute;z-index:6;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;height:80px;padding:0 var(--s5) 0 var(--s7);pointer-events:none}
+  .bar>*{pointer-events:auto}
+  .brand{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .bar .switches{color:var(--on-sea)}
+  .mast{grid-area:1/1;padding:calc(80px + var(--s6)) var(--s7) 0;container-type:inline-size}
+  .index{grid-area:2/1;padding:0 var(--s7) var(--s9)}
+  .foot{grid-area:3/1;margin:0 var(--s7);padding:var(--s5) 0 var(--s6);border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+  .plate{grid-area:1/2/-1/3;background:var(--sea);color:var(--on-sea)}
+  .plate-in{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden}
+  #globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+  #globe:active{cursor:grabbing}
+  #globe:focus-visible{outline-offset:-6px;outline-color:var(--on-sea)}
+  .plate .status{position:absolute;left:var(--s5);right:var(--s5);bottom:var(--s5);color:var(--on-sea)}
+
+  .mast-title{font-size:min(16.2cqi,166px);white-space:nowrap}
+  html[lang="ko"] .mast-title{letter-spacing:-.025em}
+  html[lang="en"] .mast-title{font-size:min(14.6cqi,150px)}
+  .mast-title em{font-style:normal;display:block}
+  .mast-sub{margin-top:var(--s6);max-width:38em;color:var(--ink-2);font-size:17px;line-height:1.75;text-wrap:pretty}
+  html[lang="en"] .mast-sub{line-height:1.6}
+
+  /* 많이 본 나라(기록 서버가 켜졌을 때만) */
+  .topband{display:none;margin-top:var(--s7)}
+  .topband.show{display:block}
+  .tb-lbl{display:flex;align-items:center;gap:var(--s2);font-size:14px;font-weight:650;margin-bottom:var(--s3)}
+  .tb-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s4)}
+  .tb-pill{display:grid;grid-template-columns:auto 1fr;column-gap:var(--s3);align-items:center;padding:var(--s3) 0;border-top:1px solid var(--line-strong);text-decoration:none;font-size:14px;line-height:1.35}
+  .tb-pill:hover{border-color:var(--mark);box-shadow:inset 0 2px 0 var(--mark)}
+  .tb-pill .rank{grid-row:1/3;font-family:var(--f-num);font-weight:800;font-stretch:110%;font-size:26px;line-height:1}
+  .tb-pill img{display:none}
+  .tb-pill .nm{font-weight:650}
+  .tb-pill .v{color:var(--ink-3);font-size:13px;display:inline-flex;gap:5px;align-items:center}
+
+  /* 찾기 · 거르기 */
+  .controls{position:sticky;top:0;z-index:5;background:var(--page);margin-top:var(--s7);padding-top:var(--s3)}
+  .find{display:flex;align-items:center;gap:var(--s3);border-bottom:2px solid var(--ink)}
+  .find .ico{width:22px;height:22px}
+  .find:focus-within{border-color:var(--mark)}
+  .search{flex:1;min-width:0;margin-right:220px;height:56px;border:0;border-radius:0;background:none;padding:0;font-size:20px;font-weight:500;letter-spacing:-.015em;text-overflow:ellipsis;appearance:none}
+  .search::placeholder{color:var(--ink-3);opacity:1}
+  .search:focus{outline:0}
+  .filters{position:relative;border-bottom:1px solid var(--line)}
+  .views{position:absolute;right:0;bottom:calc(100% + 2px);height:56px;display:flex;align-items:center;gap:var(--s5)}
+  .views .chip{height:44px}
+  .views .chip::after{bottom:4px;height:2px}
+  .chip.on .ico{fill:var(--mark);stroke:var(--mark)}
+  .count{margin:var(--s6) 0 var(--s5);color:var(--ink-2);font-size:15px}
+  .count b{font-family:var(--f-num);font-weight:800;font-stretch:112%;font-size:26px;color:var(--ink);letter-spacing:-.02em;margin-right:2px}
+
+  /* 나라 한 칸 */
+  .tile .top{display:flex;align-items:center;justify-content:space-between;height:32px;margin-bottom:var(--s2);font-size:13px;color:var(--ink-3)}
+  .tile .idx{font-family:var(--f-num);font-weight:700;color:var(--ink)}
+  .tile .tag{margin-left:var(--s2);margin-right:auto}
+  .starbtn{position:relative;z-index:2;width:44px;height:44px;margin-right:-12px;border:0;background:none;display:grid;place-items:center;color:var(--ink-3)}
+  .starbtn .ico{width:20px;height:20px;transition:transform .2s var(--ease)}
+  .starbtn:hover{color:var(--ink)}
+  .starbtn:hover .ico{transform:scale(1.12)}
+  .starbtn.on .ico{fill:var(--mark);stroke:var(--mark)}
+  .tile .meta{margin-top:var(--s3);font-size:14px;line-height:1.55;color:var(--ink-3)}
+  .tile .meta div{display:flex;gap:var(--s2)}
+  .tile .meta dt{flex:none}
+  .tile .meta dd{min-width:0;color:var(--ink);font-weight:550}
+  .tile .react{display:flex;align-items:center;gap:var(--s1);margin-top:auto;padding-top:var(--s3);margin-left:-8px}
+  .rx{position:relative;z-index:2;height:40px;min-width:44px;border:0;background:none;padding:0 var(--s2);display:inline-flex;align-items:center;gap:6px;font-family:var(--f-num);font-size:14px;font-weight:600;color:var(--ink-2);transition:background .18s}
+  .rx .ico{width:18px;height:18px}
+  .rx:hover{background:var(--page-2);color:var(--ink)}
+  .rx.on{color:var(--ink)}
+  .rx.on .ico{fill:var(--mark);stroke:var(--mark)}
+  .cviews{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-family:var(--f-num);font-size:13px;color:var(--ink-3)}
+  .cviews .ico{width:16px;height:16px}
+  .empty{grid-column:1/-1;padding:var(--s8) 0 var(--s9);font-size:20px;line-height:1.6;letter-spacing:-.015em;color:var(--ink-2);text-wrap:balance}
+
+  @media (prefers-reduced-motion:no-preference){
+    /* 제목이 접힌 폭에서 제 폭으로 펼쳐진다 — 첫 로드 한 번 */
+    .mast-title{animation:unfold .9s var(--ease) both}
+    @keyframes unfold{from{font-stretch:62%;letter-spacing:-.13em}}
+  }
+  @media (min-width:1700px){ .spread{--tile:184px} .mast,.index{padding-inline:var(--s8)} .foot{margin-inline:var(--s8)} .bar{padding-left:var(--s8)} }
+  @media (max-width:1080px){
+    .spread{grid-template-columns:minmax(0,1fr)}
+    .bar{position:relative;grid-area:1/1;height:64px;padding:0 var(--s6)}
+    .bar .switches{color:var(--ink);margin-right:-10px}
+    .spread{grid-template-rows:none}
+    .mast{grid-area:2/1;padding:var(--s5) var(--s6) var(--s6)}
+    .plate{grid-area:3/1}
+    .plate-in{position:relative;height:min(72vw,580px)}
+    #globe{height:calc(100% - 44px)}
+    .index{grid-area:4/1;padding:0 var(--s6) var(--s8)}
+    .foot{grid-area:5/1;margin:0 var(--s6)}
+    .controls{margin-top:var(--s5)}
+  }
+  @media (max-width:600px){
+    .bar,.mast,.index{padding-left:20px;padding-right:20px}
+    .foot{margin:0 20px}
+    .brand{font-size:14px}
+    .mast-sub{font-size:16px;margin-top:var(--s5)}
+    .plate-in{height:calc(88vw + 44px)}
+    .plate .status{left:20px;right:20px;bottom:var(--s4)}
+    .search{font-size:17px;height:52px}
+    .search{margin-right:0}
+    .filters{margin-inline:-20px;display:flex;overflow-x:auto;scrollbar-width:none}
+    .filters::-webkit-scrollbar{display:none}
+    .chips,.views{position:static;flex:none;overflow:visible;height:52px;gap:0 20px;margin:0;padding:0 0 0 20px}
+    .views{padding-right:20px}
+    .views .chip{height:52px}
+    .views .chip::after{bottom:0;height:4px}
+    .tb-row{grid-template-columns:1fr 1fr}
+    .spread{--tile:136px}
+    .sheet-grid{column-gap:20px;row-gap:40px}
+    .tile h3{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#grid">Skip to the country list</a>
+<div class="spread">
+  <div class="bar">
+    <p class="brand" id="eyebrow">World Atlas</p>
+    <div class="switches">
+      <div class="langsw" id="langsw" role="group" aria-label="Language">
+        <button data-l="ko" lang="ko" aria-label="한국어">KO</button><button data-l="en" lang="en" aria-label="English">EN</button>
+      </div>
+      <button class="themebtn" id="themebtn"></button>
+    </div>
+  </div>
+
+  <header class="mast">
+    <h1 class="mast-title name" id="mastTitle">The World,<br><em>Unfolded.</em></h1>
+    <p class="mast-sub" id="mastSub">Flags, capitals, population, area, languages, religion, and currency for 40 countries — gathered on a single page. Tap a country to dive into its story, from the meaning woven into its flag to landmarks and travel notes, and leave your mark with been-there, want-to-go, and comments. And go ahead — grab the globe and spin it. The world moves at your fingertips.</p>
+    <div class="topband" id="topband">
+      <div class="tb-lbl" id="tbLbl"></div>
+      <div class="tb-row" id="tbRow"></div>
+    </div>
+  </header>
+
+  <div class="plate"><div class="plate-in">
+    <canvas id="globe" tabindex="0" role="img"></canvas>
+    <div class="pin" id="pin" aria-hidden="true"></div>
+    <p class="status" id="authline" role="status" data-s="checking"></p>
+  </div></div>
+
+  <main class="index">
+    <div class="controls">
+      <div class="find" id="find">
+        <input id="search" class="search" type="search" placeholder="Search by country name (e.g. France, Brazil)" aria-label="Search countries" autocomplete="off">
+      </div>
+      <div class="filters">
+        <div class="chips" id="chips" role="group"></div>
+        <div class="views" id="views"></div>
+      </div>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="sheet-grid" id="grid" tabindex="-1"></div>
+  </main>
+
+  <footer class="foot" id="footer">KDT Node · World Atlas — Frontend + Supabase (visits · views · comments · reactions · favorites, RLS)</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="atlas-data.js?v=1"></script>
+<script src="data.js?v=47"></script>
+<script src="atlas-ui.js?v=1"></script>
+<script>
+// ===== 상태 =====
+const state = { search:"", region:"전체", favOnly:false, popSort:false };
+const urlRegion = new URLSearchParams(location.search).get('region');
+if(urlRegion && REGIONS.includes(urlRegion)) state.region = urlRegion;
+let me = null;
+let MARKS = {};                    // { code:{visited,wish} } 전체 카운트
+let MY = new Set();                // 내가 누른 "code|kind"
+let FAVS = new Set();              // 내 즐겨찾기 코드
+let VIEWS = {};                    // { code: 조회수 }  (백엔드)
+const cnt = (code,kind) => (MARKS[code] && MARKS[code][kind]) || 0;
+const views = code => VIEWS[code] || 0;
+
+const $ = id => document.getElementById(id);
+const $grid=$("grid"), $count=$("count"), $chips=$("chips"), $search=$("search"), $authline=$("authline");
+
+// ===== 필터 칩 =====
+REGIONS.forEach(r => { const b=document.createElement("button"); b.className="chip"+(r===state.region?" on":""); b.dataset.region=r; b.textContent=regionLabel(r); b.onclick=()=>{state.region=r; state.favOnly=false; render();}; $chips.appendChild(b); });
+const favChip = document.createElement("button"); favChip.className="chip fav"; favChip.dataset.role="fav"; favChip.onclick=()=>{ state.favOnly=!state.favOnly; render(); }; $("views").appendChild(favChip);
+const popChip = document.createElement("button"); popChip.className="chip pop"; popChip.dataset.role="pop"; popChip.onclick=()=>{ state.popSort=!state.popSort; render(); }; $("views").appendChild(popChip);
+$("find").insertAdjacentHTML("afterbegin", icon("search"));
+$search.addEventListener("input", e => { state.search=e.target.value.trim(); render(); });
+
+// ===== 언어 토글 =====
+const $langsw = $("langsw");
+$langsw.querySelectorAll("button").forEach(b => b.onclick = () => { if(b.dataset.l===LANG) return; setLang(b.dataset.l); applyStatic(); render(); });
+
+// ===== 밝은/어두운 판 =====
+$("themebtn").onclick = () => Theme.toggle();
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.title = t('docTitle');
+  $("eyebrow").textContent = t('brand');
+  $("mastTitle").innerHTML = t('mastTitle');
+  $("mastSub").textContent = glue(t('mastSub'));
+  $search.placeholder = t('searchPh'); $search.setAttribute('aria-label', t('searchAria'));
+  $("footer").textContent = t('footer');
+  $("tbLbl").innerHTML = icon('flame') + esc(plain(t('topViewed')));
+  favChip.innerHTML = icon('star') + esc(plain(t('fav'))); popChip.innerHTML = icon('flame') + esc(plain(t('popular')));
+  $("skip").textContent = ui('skip'); $("globe").setAttribute('aria-label', ui('globe')); $chips.setAttribute('aria-label', ui('regions')); $langsw.setAttribute('aria-label', ui('lang'));
+  Theme.paint();
+  $chips.querySelectorAll(".chip[data-region]").forEach(ch => ch.textContent = regionLabel(ch.dataset.region));
+  $langsw.querySelectorAll("button").forEach(b => { b.classList.toggle('on', b.dataset.l===LANG); b.setAttribute('aria-pressed', b.dataset.l===LANG); });
+  renderAuthline();
+}
+
+function filtered(){
+  return COUNTRIES.filter(c => {
+    const okRegion = state.favOnly || state.region==="전체" || c.region===state.region;
+    const okFav = !state.favOnly || FAVS.has(flagCode(c.flag));
+    const q = state.search.toLowerCase();
+    const okSearch = !q || c.name.toLowerCase().includes(q) || c.nameEn.toLowerCase().includes(q);
+    return okRegion && okFav && okSearch;
+  });
+}
+
+function card(c, i){
+  const code = flagCode(c.flag);
+  const v = views(code), name = esc(L.name(c));
+  const rx = (kind, ic) => { const on=MY.has(code+'|'+kind); return `<button class="rx ${on?'on':''}" data-k="${kind}-${code}" aria-pressed="${on}" onclick="toggleMark('${code}','${kind}')" title="${t(kind)}" aria-label="${name} · ${t(kind)}">${icon(ic)} ${baseCount(code,kind)+cnt(code,kind)}</button>`; };
+  const fav = FAVS.has(code);
+  return `<article class="tile" data-code="${code}">
+    <div class="top"><span class="idx num">${String((i||0)+1).padStart(2,'0')}</span><span class="tag">${esc(regionLabel(c.region))}</span>
+      <button class="starbtn ${fav?'on':''}" data-k="fav-${code}" aria-pressed="${fav}" onclick="toggleFav('${code}')" title="${esc(plain(t('fav')))}" aria-label="${name} · ${esc(plain(t('fav')))}">${icon('star')}</button></div>
+    <div class="box">${flagImg(code, '', 'loading="lazy"')}</div>
+    <h3 class="name"><a href="country.html?c=${code}" data-k="go-${code}">${name}</a></h3>
+    <div class="en" lang="${LANG==='en'?'ko':'en'}">${esc(LANG==='en'?c.name:c.nameEn)}</div>
+    <dl class="meta"><div><dt>${t('kCapital')}</dt><dd>${esc(L.capital(c).split("·")[0].split("(")[0])}</dd></div><div><dt>${t('kPop')}</dt><dd class="num">${fmtPop(c.population)}</dd></div></dl>
+    <div class="react">${rx('visited','plane')}${rx('wish','heart')}${v ? `<span class="cviews">${icon('eye')} ${v.toLocaleString()}</span>` : ``}</div>
+  </article>`;
+}
+
+function renderTopBand(){
+  const band = $("topband"), row = $("tbRow");
+  const top = Object.keys(VIEWS).map(code => ({ code, v:VIEWS[code], c:countryByCode(code) }))
+    .filter(x => x.c && x.v > 0).sort((a,b)=>b.v-a.v).slice(0,5);
+  if(!top.length){ band.classList.remove('show'); return; }
+  row.innerHTML = top.map((x,i) => `<a class="tb-pill" href="country.html?c=${x.code}" data-code="${x.code}">
+    <span class="rank">${i+1}</span>
+    <span class="nm">${esc(L.name(x.c))}</span>
+    <span class="v num">${icon('eye')} ${x.v.toLocaleString()}</span>
+  </a>`).join("");
+  band.classList.add('show');
+}
+
+function render(){
+  const keep = document.activeElement && document.activeElement.dataset.k;   // 다시 그려도 키보드 초점이 남게
+  $chips.querySelectorAll(".chip[data-region]").forEach(ch => ch.classList.toggle("on", ch.dataset.region===state.region && !state.favOnly));
+  favChip.classList.toggle("on", state.favOnly);
+  popChip.classList.toggle("on", state.popSort);
+  document.querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", ch.classList.contains("on")));
+  const list = filtered();
+  if(state.popSort){ list.sort((a,b)=> views(flagCode(b.flag)) - views(flagCode(a.flag))); }               // 🔥 조회수순
+  else { list.sort((a,b)=>{ const fa=FAVS.has(flagCode(a.flag))?1:0, fb=FAVS.has(flagCode(b.flag))?1:0; return fb-fa; }); } // ⭐ 즐겨찾기 맨 앞(디렉터 피드백)
+  const suffix = state.favOnly ? ` · ${esc(plain(t('countFav')))}` : (state.popSort ? ` · ${esc(plain(t('popular')))}` : (state.region!=="전체" ? ` · ${esc(regionLabel(state.region))}` : ""));
+  $count.innerHTML = `<b>${list.length}</b>${t('countCountries')}` + suffix + (state.search?` · "${esc(state.search)}" ${t('countSearch')}`:"");
+  renderTopBand();
+  globeShow(list);
+  if(list.length===0){ $grid.innerHTML = `<div class="empty">${plain(t('empty'))}</div>`; return; }
+  $grid.innerHTML = list.map((c,i)=>card(c,i)).join("");
+  if(keep){ const el=$grid.querySelector(`[data-k="${keep}"]`); if(el) el.focus({preventScroll:true}); }
+}
+
+// ===== 안내줄(백엔드 상태 + 방문자 수) =====
+let VISIT = null, BE_STATE = 'checking';   // checking | off | on | fail
+let FAIL_MSG = "";
+function renderAuthline(){
+  $authline.dataset.s = BE_STATE; $authline.title = '';
+  if(BE_STATE==='checking'){ $authline.textContent = plain(t('beChecking')); return; }
+  if(BE_STATE==='off'){ $authline.textContent = plain(t('beOffMast')); return; }
+  if(BE_STATE==='fail'){ $authline.textContent = ui('offline'); $authline.title = plain(t('beFail')) + ' ' + FAIL_MSG; return; }   // 조용한 한 줄 · 까닭은 title 에
+  // on
+  if(VISIT){ $authline.innerHTML = `<span>${t('visitTotal')} <b>${Number(VISIT.total).toLocaleString()}</b> · ${t('visitToday')} <b>${Number(VISIT.today).toLocaleString()}</b></span>`; }
+  else { $authline.textContent = plain(t('beOn')); }
+}
+
+// ===== 백엔드 (반응 카운트 + 즐겨찾기 + 방문자·조회수) =====
+async function initAuth(){
+  if(!sb){ BE_STATE='off'; renderAuthline(); return; }
+  try{
+    let { data:{ user } } = await sb.auth.getUser();
+    if(!user){ const r = await sb.auth.signInAnonymously(); if(r.error) throw r.error; user = r.data.user; }
+    me = user.id;
+    BE_STATE='on'; renderAuthline();
+    await logView(null, me);        // 홈 방문 기록(세션 1회)
+    await loadAll();
+  }catch(e){
+    BE_STATE='fail'; FAIL_MSG = e.message; renderAuthline();
+  }
+}
+async function loadAll(){
+  const [marks, mine, favs, vc, vs] = await Promise.all([
+    sb.from('d_hw_atlas_country_marks').select('code,kind'),
+    sb.from('d_hw_atlas_country_marks').select('code,kind').eq('user_id', me),
+    sb.from('d_hw_atlas_favorites').select('code').eq('user_id', me),
+    getViewCounts(),
+    getVisitStats()
+  ]);
+  MARKS = {}; MY = new Set(); FAVS = new Set();
+  (marks.data||[]).forEach(r => { (MARKS[r.code] = MARKS[r.code] || {visited:0,wish:0})[r.kind]++; });
+  (mine.data||[]).forEach(r => MY.add(r.code+"|"+r.kind));
+  (favs.data||[]).forEach(r => FAVS.add(r.code));
+  VIEWS = vc || {}; VISIT = vs || null;
+  renderAuthline();
+  render();
+}
+async function toggleFav(code){
+  if(!sb){ alert(t('beNeed')); return; }
+  if(FAVS.has(code)){ await sb.from('d_hw_atlas_favorites').delete().match({user_id:me, code}); FAVS.delete(code); }
+  else { await sb.from('d_hw_atlas_favorites').insert({user_id:me, code}); FAVS.add(code); }
+  render();
+}
+async function toggleMark(code, kind){
+  if(!sb){ alert(t('beNeed')); return; }
+  const key = code+"|"+kind, on = MY.has(key);
+  MARKS[code] = MARKS[code] || {visited:0,wish:0};
+  if(on){ await sb.from('d_hw_atlas_country_marks').delete().match({user_id:me, code, kind}); MY.delete(key); MARKS[code][kind]=Math.max(0,MARKS[code][kind]-1); }
+  else  { await sb.from('d_hw_atlas_country_marks').insert({user_id:me, code, kind}); MY.add(key); MARKS[code][kind]++; }
+  render();
+}
+
+// ===== 지구본 — 목록과 한 몸 =====
+// 점 = 지금 목록에 있는 나라. 지역을 고르면 그쪽으로 돌고, 나라 칸을 짚으면 그 나라를 앞에 세운다.
+const $pin = $("pin");
+const PLACES = {};
+COUNTRIES.forEach(c => { const code=flagCode(c.flag), M=atlasMeta(code); if(M&&M.latlng) PLACES[code]={ code, c, lat:M.latlng[0], lon:M.latlng[1] }; });
+const globe = new Globe($("globe"), { fit:'tall', zoom:.455, dots:15000, center:[22,104], spin:true, drag:true,
+  onpin(p){ if(!p){ $pin.classList.remove('on'); return; }
+    if($pin.dataset.c!==p.code+LANG){ $pin.dataset.c=p.code+LANG; $pin.innerHTML=`<b>${esc(L.name(p.c))}</b><span>${esc(L.capital(p.c).split("·")[0].split("(")[0])}</span>`; }
+    const w=$pin.offsetWidth, W=$("globe").clientWidth, x=p.q[0]+22+w>W-12 ? p.q[0]-22-w : p.q[0]+22;
+    $pin.style.transform=`translate(${Math.max(12,x)}px,${p.q[1]-$pin.offsetHeight/2}px)`; $pin.classList.add('on'); } });
+let shown = null;
+function globeHome(){          // 목록이 좁혀졌으면 그 나라들의 한가운데, 아니면 천천히 자전
+  globe.active = null;
+  if(!shown || shown.length===0 || shown.length===COUNTRIES.length) return globe.free();
+  const v=[0,0,0]; shown.forEach(p=>{ const u=toVec(p.lat,p.lon); v[0]+=u[0]; v[1]+=u[1]; v[2]+=u[2]; });
+  const n=Math.hypot(...v); if(n/shown.length<.4) return globe.free();
+  if(shown.length===1) globe.active=shown[0].code;
+  globe.go(Math.asin(v[1]/n)/RAD, Math.atan2(v[0],v[2])/RAD);
+}
+function globeShow(list){ const next=list.map(c=>PLACES[flagCode(c.flag)]).filter(Boolean); const same=shown && next.length===shown.length && next.every(p=>shown.includes(p)); shown=next; globe.set(next); if(!same) globeHome(); }
+let wait=0;
+function point(code){ clearTimeout(wait); wait=setTimeout(()=>{ if(code && PLACES[code]){ globe.active=code; globe.go(PLACES[code].lat, PLACES[code].lon); } else globeHome(); }, code?90:420); }
+[$grid,$("tbRow")].forEach(el => {
+  el.addEventListener('pointerover', e=>{ if(e.pointerType==='touch') return; const x=e.target.closest('[data-code]'); if(x) point(x.dataset.code); });
+  el.addEventListener('pointerleave', ()=>point(null));
+  el.addEventListener('focusin', e=>{ const x=e.target.closest('[data-code]'); if(x && e.target.matches(':focus-visible')) point(x.dataset.code); });
+  el.addEventListener('focusout', ()=>point(null));
+});
+
+// ===== 시작 =====
+applyStatic();
+render();
+initAuth();
+</script>
+</body>
+</html>

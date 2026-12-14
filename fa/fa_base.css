@@ -1,0 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap');
+/* FA 투자 여정 · 공통 꼴 · 12-11
+   ui-ux-pro-max: 스타일 = Swiss Modernism 2.0 · 글꼴 = Financial Trust(IBM Plex Sans)의 한글판 IBM Plex Sans KR
+   색 = Inventory & Stock Management 의 강조색 #059669 하나(라이트 글자 #047857 · 다크 #3FB68B) · 바탕 = 중립 흑연 / 흰 종이
+   판 대신 굵은 위 선 + 가는 줄 · 모서리 0 · 그림자 0 · html 에 .lt 가 붙으면 라이트(fa_mode.js) */
+:root {
+  --bg: #121314; --raise: #1A1B1D; --track: #26282B; --line: #2A2C2F; --line-2: #3A3D41; --rule: #ECEDEE;
+  --ink: #ECEDEE;      /* 대비 15.9 */
+  --ink-2: #B4B8BD;    /* 9.3 */
+  --ink-3: #8C9197;    /* 5.9 */
+  --accent: #3FB68B;   /* 7.3 */
+  --accent-soft: rgba(63, 182, 139, .10);
+  --loss: #8EA4D2;     /* 7.4 */
+  --loss-bar: #56688F;
+  --s-fa: #3FB68B; --s-nq: #D0D3D6; --s-sp: #767B81; --bar: #7A8087;
+  --btn-bg: #3FB68B; --btn-ink: #0B0C0D;
+  --grid: #222427; --zero: #46494E;
+  --panel: var(--bg); --panel-2: var(--track);
+  --sans: "IBM Plex Sans KR", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+.lt {
+  --bg: #FAFAF9; --raise: #FFFFFF; --track: #ECECEA; --line: #E3E3E1; --line-2: #CFCFCC; --rule: #141516;
+  --ink: #141516;      /* 17.5 */
+  --ink-2: #45484C;    /* 8.8 */
+  --ink-3: #62666B;    /* 5.5 */
+  --accent: #047857;   /* 5.3 */
+  --accent-soft: rgba(4, 120, 87, .07);
+  --loss: #3E5A92;     /* 6.5 */
+  --loss-bar: #7D90B8;
+  --s-fa: #047857; --s-nq: #44484D; --s-sp: #878B91; --bar: #8A8F95;
+  --btn-bg: #047857; --btn-ink: #FFFFFF;
+  --grid: #ECECEA; --zero: #BDBDB9;
+  background: var(--bg); color: var(--ink);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body {
+  min-width: 1440px; color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
+}
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.wrap { width: 1200px; margin: 0 auto; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
+svg.i.s { width: 15px; height: 15px; }
+
+/* 머리 띠 */
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { height: 64px; display: flex; align-items: center; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.brand svg { width: 24px; height: 24px; color: var(--ink); }
+.brand b { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--ink-2); }
+.nav a { color: inherit; text-decoration: none; }
+.nav a.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); padding: 21px 0; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 0; font-size: 15px; font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+.btn.pri { background: var(--btn-bg); color: var(--btn-ink); }
+.btn.out { border-color: var(--ink); color: var(--ink); background: transparent; }
+.btn.sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+
+/* 모드 바꾸기 단추(오른쪽 위) */
+.mode { display: inline-flex; border: 1px solid var(--line-2); }
+.mode button { appearance: none; border: 0; background: transparent; font: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 0; font-size: 12.5px; color: var(--ink-3); }
+.mode button:hover { color: var(--ink); }
+.mode button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mode button.on { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+/* 구역: 판 대신 굵은 위 선 */
+.panel { border-top: 2px solid var(--rule); padding-top: 14px; }
+.sec { font-size: 15px; font-weight: 600; color: var(--ink); display: flex; align-items: baseline; gap: 10px; }
+.sec .sub { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--ink-3); }
+h1, h2, h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+h1 { font-weight: 700; }
+.muted { color: var(--ink-2); }
+.dim { color: var(--ink-3); }
+.loss { color: var(--loss); }
+.small { font-size: 13px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; flex: none; }
+.no { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11.5px; font-weight: 700; line-height: 1; background: var(--accent); color: var(--btn-ink); font-style: normal; }
+
+/* 표 */
+table.t { width: 100%; border-collapse: collapse; }
+table.t th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); text-align: right; padding: 8px 0 8px 16px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+table.t td { padding: 13px 0 13px 16px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.t tr:last-child td { border-bottom: 0; }
+table.t tr.me td { font-weight: 600; }
+.key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 10px; }
+.key.fa { border-color: var(--s-fa); border-top-width: 3px; }
+.key.nq { border-color: var(--s-nq); }
+.key.sp { border-color: var(--s-sp); border-top-style: dashed; }
+
+/* 캐릭터: 길잡이 자리에만 · 원 안 선 그림 */
+.av { width: 40px; height: 40px; border-radius: 50%; background: var(--raise); border: 1px solid var(--line-2);
+      display: inline-grid; place-items: center; color: var(--ink-2); flex: none; }
+.av svg { width: 78%; height: 78%; }
+.av.on { color: var(--accent); border-color: var(--accent); }
+.av.xs { width: 28px; height: 28px; }
+.av.sm { width: 34px; height: 34px; }
+.av.lg { width: 52px; height: 52px; }

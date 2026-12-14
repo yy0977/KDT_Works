@@ -1,0 +1,5 @@
+:HL["/KDT_Works/origin/_next/static/chunks/2rsbh5_ciqhz-.css","style"]
+:HL["/KDT_Works/origin/_next/static/media/83afe278b6a6bb3c-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css","style"]
+:HL["https://upload.wikimedia.org/wikipedia/commons/4/47/Vassily_Kandinsky%2C_1923_-_Composition_8%2C_huile_sur_toile%2C_140_cm_x_201_cm%2C_Mus%C3%A9e_Guggenheim%2C_New_York.jpg","image"]
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"essays","param":null,"prefetchHints":0,"slots":{"children":{"name":"slug","param":{"type":"d","key":"bauhaus-grammar","siblings":null},"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}}}},"staleTime":300,"buildId":"2JbeIoipnF_hbBZI-Z2zL"}

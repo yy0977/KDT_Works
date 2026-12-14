@@ -1,0 +1,108 @@
+/* ===== World Atlas — 공용 양식 (index.html · country.html) =====
+   뜻 = 인쇄한 지도첩. 잉크 셋(바다 · 먹 · 주홍)과 흰/밤 종이만 쓴다.
+   서체 = 나라 이름 Paperlogy(한글) + Archivo 넓은 폭(라틴) · 본문 Pretendard · 숫자 Archivo
+   지도 = 점 지도(육지 마스크 144×72)를 두 화면이 같이 쓴다 → atlas-ui.js */
+@font-face{font-family:"Paperlogy";font-weight:800;font-display:swap;src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2") format("woff2")}
+
+/* 1층 — 원재료 */
+:root{
+  --p-night-950:#091519; --p-night-900:#0f2028; --p-night-700:#24404b; --p-night-500:#5f7d88;
+  --p-sea-dark:#12394a;  --p-sea-dark-2:#0c2b39; --p-sea-light:#b4dbe6; --p-sea-light-2:#9dcfdd;
+  --p-ink-dark:#0a2833;  --p-ink-light:#ecf3f1;
+  --p-verm-400:#ff7448;  --p-verm-600:#c2360c;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px; --s10:128px;
+  --f-text:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-name:"Archivo","Paperlogy","Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:"Archivo","Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+/* 2층 — 뜻 (밝은 판) */
+:root{
+  color-scheme:light;
+  --page:#ffffff; --page-2:#f0f6f8; --ink:var(--p-ink-dark); --ink-2:#3b5661; --ink-3:#57727d;
+  --line:#c8d9de; --line-strong:#6f8a94;
+  --sea:var(--p-sea-light); --sea-2:var(--p-sea-light-2); --on-sea:var(--p-ink-dark); --on-sea-2:#2d4c58; --sea-line:#7fb3c2;
+  --land:var(--p-ink-dark); --mark:var(--p-verm-600); --on-mark:#ffffff; --focus:var(--p-verm-600);
+}
+/* 2층 — 뜻 (어두운 판) */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --page:var(--p-night-950); --page-2:var(--p-night-900); --ink:var(--p-ink-light); --ink-2:#adc0c4; --ink-3:#859ca3;
+  --line:var(--p-night-700); --line-strong:var(--p-night-500);
+  --sea:var(--p-sea-dark); --sea-2:var(--p-sea-dark-2); --on-sea:var(--p-ink-light); --on-sea-2:#b4c9ce; --sea-line:#2f6073;
+  --land:#dfeceb; --mark:var(--p-verm-400); --on-mark:#0a1a20; --focus:var(--p-verm-400);
+}
+
+*{box-sizing:border-box}
+html{background:var(--page);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--f-text);font-size:16px;line-height:1.7;letter-spacing:-.005em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+img,canvas,svg{display:block}
+h1,h2,h3,h4,p,dl,dd,figure{margin:0}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:var(--s4);top:-80px;z-index:100;background:var(--ink);color:var(--page);padding:var(--s3) var(--s4);text-decoration:none;font-weight:600}
+.skip:focus{top:var(--s4)}
+.ico{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- 나라 이름: 한글은 Paperlogy, 라틴은 Archivo 넓은 폭 ---- */
+.name{font-family:var(--f-name);font-weight:800;font-stretch:125%;letter-spacing:-.035em;line-height:1.06;text-wrap:balance}
+html[lang="ko"] .name{letter-spacing:-.035em}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums lining-nums}
+
+/* ---- 위 막대의 단추(언어 · 밝기) ---- */
+.switches{display:flex;align-items:stretch;gap:var(--s2)}
+.langsw{display:flex}
+.langsw button,.themebtn{height:44px;min-width:44px;border:0;background:none;padding:0 var(--s2);font-family:var(--f-num);font-size:14px;font-weight:600;display:grid;place-items:center;color:inherit;transition:background .18s,color .18s}
+.langsw button{position:relative}
+.langsw button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:9px;height:2px;background:var(--mark)}
+.langsw button:not(.on){opacity:.82}
+.langsw button:hover,.themebtn:hover{background:color-mix(in srgb,currentColor 12%,transparent);opacity:1}
+.themebtn .ico{width:20px;height:20px}
+
+/* ---- 탭 줄(지역 거르기 · 항목 바로가기) ---- */
+.chips{display:flex;align-items:stretch;gap:0 var(--s5);overflow-x:auto;scrollbar-width:none;margin-inline:-6px;padding-inline:6px}
+.chips::-webkit-scrollbar{display:none}
+.chip{position:relative;flex:none;height:52px;border:0;background:none;padding:0;font-size:15px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;transition:color .18s}
+.chip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--mark);transform:scaleX(0);transform-origin:left;transition:transform .28s var(--ease)}
+.chip:hover{color:var(--ink)}
+.chip.on{color:var(--ink);-webkit-text-stroke:.5px currentColor}   /* 굵기 대신 획을 더해 옆 탭이 밀리지 않게 */
+.chip.on::after{transform:scaleX(1)}
+.chip:focus-visible{outline-offset:-4px}
+
+/* ---- 국기: 제 비율 그대로 ---- */
+.flag{width:calc(100%*var(--fw,1));height:auto;outline:1px solid color-mix(in srgb,var(--ink) 22%,transparent);outline-offset:-1px}
+
+/* ---- 국기 도판(목록 · 같은 지역) ---- */
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,156px),1fr));column-gap:var(--s5);row-gap:var(--s7)}
+.tile{position:relative;display:flex;flex-direction:column;min-width:0;border-top:1px solid var(--line-strong);padding-top:var(--s2)}
+.tile::before{content:"";position:absolute;left:0;top:-2px;height:3px;width:100%;background:var(--mark);transform:scaleX(0);transform-origin:left;transition:transform .28s var(--ease)}
+.tile:hover::before,.tile:focus-within::before{transform:scaleX(1)}
+.tile .box{aspect-ratio:3/2;display:flex;align-items:flex-end}
+.tile h3{font-size:19px;margin-top:var(--s4);letter-spacing:-.015em!important}
+.tile h3 a{text-decoration:none}
+.tile h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+.tile h3 a:focus-visible{outline:0}
+.tile:has(h3 a:focus-visible){outline:3px solid var(--focus);outline-offset:6px}
+.tile .en{font-size:13px;color:var(--ink-3);line-height:1.4;margin-top:var(--s1)}
+
+/* ---- 지도 판 위 이름표 ---- */
+.pin{position:absolute;left:0;top:0;z-index:2;pointer-events:none;background:var(--ink);color:var(--page);padding:5px 10px 6px;line-height:1.25;white-space:nowrap;opacity:0;transition:opacity .16s}
+.pin.on{opacity:1}
+.pin b{font-family:var(--f-name);font-weight:800;font-stretch:112%;letter-spacing:-.02em;font-size:15px}
+.pin span{display:block;font-size:12px;opacity:.86}
+
+/* ---- 기록 서버 상태 한 줄 ---- */
+.status{display:inline-flex;align-items:baseline;gap:var(--s2);font-size:13px;line-height:1.5}
+.status::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;transform:translateY(-.5px)}
+.status[data-s="on"]::before{background:var(--mark);border-color:var(--mark)}
+.status[data-s="checking"]::before{border-style:dotted}
+.status b{font-family:var(--f-num);font-weight:700}
+.status.nudge{animation:nudge .5s var(--ease)}
+@keyframes nudge{0%,100%{transform:none}30%{transform:translateX(6px)}65%{transform:translateX(-3px)}}
+
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}@view-transition{navigation:auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}

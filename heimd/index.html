@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수시 지원 준비 도우미 — 리디자인 시안</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500;700&display=swap">
+<script>
+(function(){var t=(location.hash||'').slice(1).split(/[&,]/),d=false;try{if(t.indexOf('dark')>-1){d=true}else if(t.indexOf('light')>-1){d=false}else{d=localStorage.getItem('p6-mode')==='dark'}}catch(e){d=t.indexOf('dark')>-1}if(d)document.documentElement.classList.add('dark')})();
+</script>
+<style>
+:root{
+  --bg:#F7F7F8; --paper:#FFFFFF; --sunk:#EFEFF3; --side:#FBFBFC;
+  --ink:#17171C; --ink2:#3B3B45; --muted:#5E5E6A; --line:#E4E4E9; --line2:#CDCDD5;
+  --ac:#4640C2; --ac-on:#FFFFFF; --ac-hover:#3A35A6; --ac-pt:#4640C2; --ac-tint:#EEEDFB; --ac-text:#3A35A6;
+  --hd:#4640C2; --hd-on:#FFFFFF; --hd-pt:#4640C2; --hd-tint:#EEEDFB; --hd-text:#3A35A6; --hd-line:#C9C6EE;
+  --amb-line:#B07A16; --amb-tint:#FFF6E3; --amb-text:#734A00;
+  --ok:#1F6B34; --ok-tint:#E6F2E9;
+  --focus:#4640C2; --ctl:#86868F;
+  --f:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --m:'Atkinson Hyperlegible Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+}
+html.dark{
+  --bg:#121215; --paper:#1A1A20; --sunk:#24242C; --side:#16161B;
+  --ink:#EDEDF1; --ink2:#C9C9D2; --muted:#9E9EAA; --line:#2C2C35; --line2:#43434E;
+  --ac:#4640C2; --ac-on:#FFFFFF; --ac-hover:#5A54D6; --ac-pt:#8D88F5; --ac-tint:#23214A; --ac-text:#C1BEFF;
+  --hd:#4640C2; --hd-on:#FFFFFF; --hd-pt:#8D88F5; --hd-tint:#23214A; --hd-text:#C1BEFF; --hd-line:#3D3A6E;
+  --amb-line:#D9A23C; --amb-tint:#2E2610; --amb-text:#F2C46C;
+  --ok:#8FD39C; --ok-tint:#1C3122;
+  --focus:#8D88F5; --ctl:#74747F;
+}
+*{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mono{font-family:var(--m);font-feature-settings:"zero" 1;letter-spacing:0;font-variant-numeric:tabular-nums}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:8px 14px;z-index:30}
+.skip:focus{left:16px}
+svg.i{width:18px;height:18px;flex:none}
+[hidden]{display:none!important}
+
+/* 위 띠 */
+.top{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:stretch;height:56px;padding:0 24px;gap:28px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;white-space:nowrap}
+.brand b{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.brand span{padding-left:12px;border-left:1px solid var(--line2);font-size:13px;color:var(--muted)}
+.views{display:flex;gap:4px}
+.views a{display:flex;align-items:center;padding:0 12px;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.views a:hover{color:var(--ink)}
+.views a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ac-pt)}
+.views a.hd[aria-current="page"]{border-bottom-color:var(--hd-pt)}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.exp{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-right:8px;white-space:nowrap}
+.tb{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid transparent;border-radius:6px;background:none;font-size:14px;font-weight:600;color:var(--ink2)}
+.tb:hover{background:var(--sunk);color:var(--ink)}
+.tb.box{border-color:var(--line2)}
+.mode .i-sun{display:none}
+html.dark .mode .i-sun{display:block}
+html.dark .mode .i-moon{display:none}
+
+/* 고른 것 띠 */
+.ctx{position:sticky;top:56px;z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
+.ctx-in{display:flex;align-items:center;gap:20px;min-height:52px;padding:8px 24px}
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:15px;min-width:0}
+.path b{font-weight:700}
+.path .sep{color:var(--line2)}
+.path .sit{color:var(--muted);font-size:14px;margin-left:6px;padding-left:12px;border-left:1px solid var(--line2)}
+.ctx-r{margin-left:auto;display:flex;align-items:center;gap:16px;white-space:nowrap}
+.count{font-size:14px;color:var(--ink2)}
+.count b{font-weight:700;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--paper);font-size:14px;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:var(--ac-on)}
+.btn.pri:hover{background:var(--ac-hover);border-color:var(--ac-hover)}
+.btn.hdb{background:var(--hd);border-color:var(--hd);color:var(--hd-on)}
+
+/* 서류 안내 틀 */
+.app{display:grid;grid-template-columns:328px minmax(0,1fr);min-height:calc(100vh - 108px)}
+.side{background:var(--side);border-right:1px solid var(--line);padding:20px 20px 32px}
+.fs{border:0;margin:0 0 22px;padding:0}
+.fs>legend,.fl{display:block;padding:0;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink)}
+.fl small{font-weight:500;color:var(--muted);margin-left:6px}
+.fixed{font-size:15px;padding:2px 0 0}
+.seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin-bottom:8px;background:var(--paper)}
+.seg button{flex:1;min-height:36px;padding:0 6px;border:0;border-right:1px solid var(--line2);background:none;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--ac-tint);color:var(--ac-text);font-weight:700;box-shadow:inset 0 -2px 0 var(--ac-pt)}
+.seg button .n{font-family:var(--m);font-size:12px;margin-left:4px;opacity:.75}
+.opts{display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;border:1px solid transparent;border-radius:6px;background:none;text-align:left;font-size:14.5px;color:var(--ink2);line-height:1.35}
+.opt:hover{background:var(--sunk);color:var(--ink)}
+.opt .r{flex:none;width:16px;height:16px;border:1.5px solid var(--ctl);border-radius:50%;background:var(--paper);position:relative}
+.opt[aria-checked="true"]{background:var(--ac-tint);border-color:var(--ac-pt);color:var(--ac-text);font-weight:700}
+.opt[aria-checked="true"] .r{border-color:var(--ac-pt)}
+.opt[aria-checked="true"] .r::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ac-pt)}
+.opts.two{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px}
+.seg.sm button{min-height:34px;font-size:13.5px}
+.seg.sm button[aria-checked="true"]{background:var(--ac-tint);color:var(--ac-text);box-shadow:inset 0 0 0 1px var(--ac-pt)}
+.q{margin:0 0 12px}
+.q .fl{font-size:13.5px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.warn{display:flex;gap:8px;align-items:flex-start;margin:6px 0 0;padding:8px 10px;border:1px solid var(--amb-line);border-radius:6px;background:var(--amb-tint);color:var(--amb-text);font-size:13.5px;line-height:1.45}
+.warn svg{width:16px;height:16px;margin-top:2px}
+.side-foot{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.side-foot button{margin-top:8px;padding:0;border:0;background:none;font-size:13.5px;font-weight:600;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+
+.main{padding:24px 32px 64px;min-width:0}
+.mh{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.mh .sub{margin:0 0 2px;font-size:14px;color:var(--muted)}
+.mh h1{margin:0;font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.025em}
+.mh .ref{margin-left:auto;display:flex;gap:14px;font-size:14px;white-space:nowrap}
+.mh .ref a{color:var(--ink2);text-underline-offset:3px}
+.note{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.note svg{margin-top:2px;color:var(--muted)}
+.note a{font-weight:600;color:var(--ink);text-underline-offset:3px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 40px;margin-top:20px}
+.blk h2{margin:0 0 10px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.qual-l{margin:0;padding:0;list-style:none;counter-reset:q}
+.qual-l li{counter-increment:q;display:grid;grid-template-columns:22px 1fr;gap:0 6px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.qual-l li:first-child{border-top:0;padding-top:0}
+.qual-l li::before{content:counter(q);font-family:var(--m);font-size:13px;color:var(--muted);padding-top:1px}
+.qual-l b{font-weight:700}
+.dates{margin:0;padding:0;list-style:none}
+.dates li{display:grid;grid-template-columns:150px 1fr;gap:0 12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.dates li:first-child{border-top:0;padding-top:0}
+.dates .d{font-family:var(--m);font-size:13.5px;color:var(--ink)}
+.dates .d small{display:inline;margin-left:6px;font-family:var(--f);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dates .t b{font-weight:700}
+.dates .t span{color:var(--muted);font-size:13.5px;margin-left:8px}
+.dates li.due .d{color:var(--ac-text);font-weight:700}
+.dates li.due .t b{color:var(--ac-text)}
+.dates li.cond .d{font-family:var(--f);font-size:13.5px;color:var(--muted)}
+
+/* 체크리스트 */
+.ck{margin-top:28px}
+.ck-h{display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--line2)}
+.ck-h h2{margin:0 0 10px;font-size:15px;font-weight:800}
+.tabs{display:flex;gap:4px}
+.tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font-size:15px;font-weight:600;color:var(--ink2)}
+.tabs button .mono{font-size:13px;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ac-pt)}
+.ck-h .r{margin-left:auto;display:flex;align-items:center;gap:14px;padding-bottom:6px}
+.common{margin:12px 0 4px;font-size:14px;color:var(--ink2);line-height:1.55}
+.common b{font-weight:700;color:var(--ink)}
+.grp{margin-top:14px}
+.grp-h{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.grp-h .ttl{font-size:14.5px;font-weight:800}
+.grp-h .mono{font-size:13px;color:var(--muted)}
+.grp-h .desc{font-size:13.5px;color:var(--muted);font-weight:500}
+.grp-h .chev{margin-left:auto;transition:transform .15s}
+.grp-h[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.dt{width:100%;border-collapse:collapse;font-size:14.5px}
+.dt th{padding:8px 10px;font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.dt td.c{width:44px;padding-right:0}
+.dt td.w{width:220px;color:var(--ink2);font-size:13.5px}
+.dt td.dd{width:118px;font-size:13.5px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dt td.p{width:64px;text-align:right;white-space:nowrap}
+.dt td.p a{font-size:13.5px;color:var(--ink2);text-underline-offset:3px;font-variant-numeric:tabular-nums}
+.dt label{display:block;cursor:pointer}
+.dt .nm{font-weight:600;color:var(--ink)}
+.dt .cn{display:block;margin-top:2px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.dt tr.done .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line2)}
+.cbx{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:1px 0 0;border:1.5px solid var(--ctl);border-radius:4px;background:var(--paper);display:grid;place-content:center;cursor:pointer}
+.cbx::after{content:"";width:10px;height:6px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.cbx:checked{background:var(--ink);border-color:var(--ink)}
+.cbx:checked::after{opacity:1}
+.tag{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.empty{padding:40px 0;color:var(--muted);font-size:15px}
+
+/* 튜토리얼 */
+.tut{max-width:1440px;margin:0 auto;padding:24px 32px 64px}
+.tut-h{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.tut-h .sub{margin:0 0 2px;font-size:14px;color:var(--hd-text);font-weight:700}
+.tut-h h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.025em}
+.tut-h .r{margin-left:auto;display:flex;align-items:center;gap:12px}
+.cases{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--paper)}
+.cases button{min-height:40px;padding:0 14px;border:0;border-right:1px solid var(--line2);background:none;font-size:14px;font-weight:600;color:var(--ink2)}
+.cases button:last-child{border-right:0}
+.cases button[aria-checked="true"]{background:var(--hd-tint);color:var(--hd-text);box-shadow:inset 0 -2px 0 var(--hd-pt)}
+.cases .mono{font-size:12.5px;margin-left:6px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);margin:20px 0 0;padding:0;list-style:none;border-bottom:1px solid var(--line2)}
+.steps button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:58px;padding:8px 12px 10px 0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;text-align:left}
+.steps .n{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.steps .l{font-size:15px;font-weight:700;color:var(--ink2)}
+.steps .e{font-size:12.5px;color:var(--muted)}
+.steps button.past{border-bottom-color:var(--hd-line)}
+.steps button[aria-current="step"]{border-bottom-color:var(--hd-pt)}
+.steps button[aria-current="step"] .l{color:var(--hd-text)}
+.stage{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;margin-top:22px}
+.bundle h2,.scene h2{margin:0;font-size:15px;font-weight:800}
+.bundle .s{margin:2px 0 10px;font-size:13.5px;color:var(--muted)}
+.files{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.files li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.files .k{font-size:12.5px;color:var(--muted)}
+.files .k.scan{color:var(--hd-text);font-weight:600}
+.files .pg{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.files li.miss{color:var(--amb-text)}
+.files li.miss .k{color:var(--amb-text);font-weight:700}
+.scene .who{margin:0 0 4px;font-size:13.5px;color:var(--muted)}
+.scene .who b{color:var(--ink2)}
+.scene h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.scene .lead{margin:6px 0 0;font-size:15px;color:var(--ink2);max-width:46em}
+.scene-b{margin-top:18px}
+.flow{display:grid;grid-template-columns:repeat(8,1fr);gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+.flow div{padding:10px 10px 12px;border-right:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.4}
+.flow div:last-child{border-right:0}
+.flow div b{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}
+.flow div.on{background:var(--hd-tint);color:var(--ink2)}
+.flow div.on b{color:var(--hd-text)}
+.rules{display:flex;gap:28px;margin:16px 0 0;padding:0;list-style:none;font-size:14.5px;font-weight:700}
+.rules li{display:flex;gap:8px;align-items:center}
+.rules svg{color:var(--hd-pt)}
+.tt{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper);border:1px solid var(--line)}
+.tt th{padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);background:var(--side)}
+.tt td{padding:8px 12px;border-bottom:1px solid var(--line)}
+.tt td.mono{font-size:13px}
+.k-ocr{color:var(--hd-text);font-weight:600}
+.memo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.memo section{padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.memo section.miss{border-color:var(--amb-line);background:var(--amb-tint);color:var(--amb-text)}
+.memo h4{margin:0 0 6px;font-size:14px;font-weight:800}
+.memo p{margin:0;font-size:14px;line-height:1.55}
+.queue{margin-top:16px}
+.queue h4{margin:0 0 8px;font-size:14px;font-weight:800}
+.queue ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+.queue li{padding:10px 12px;border-right:1px solid var(--line);font-size:13.5px}
+.queue li:last-child{border-right:0}
+.queue li b{display:block;font-size:14px}
+.queue .no{font-size:12.5px;color:var(--muted)}
+.queue .st{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.queue .st em{font-style:normal;color:var(--ok);font-weight:700}
+.queue .foot{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.read{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.read section{padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.read section.diff{border-color:var(--amb-line);background:var(--amb-tint)}
+.read h4{margin:0 0 8px;font-size:14px;font-weight:800}
+.read dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.read dt{color:var(--muted)}
+.read dd{margin:0}
+.read .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
+.read .vs div{padding:8px 10px;border:1px dashed var(--amb-line);border-radius:4px;background:var(--paper)}
+.read .vs b{display:block;font-size:12.5px;color:var(--amb-text)}
+.read .vs .mono{font-size:15px;font-weight:700;color:var(--ink)}
+.read .diff p{margin:0;font-size:13.5px;color:var(--amb-text)}
+.op{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+.op section{padding:14px 16px;border-right:1px solid var(--line)}
+.op section:last-child{border-right:0;background:var(--hd-tint)}
+.op h4{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.op .v{margin:2px 0 8px;font-size:20px;font-weight:800}
+.op .v.ok{color:var(--ok)}
+.op .v.hc{color:var(--amb-text)}
+.op ul{margin:0;padding-left:1.1em;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.op li{margin:3px 0}
+.op .x{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.op-note{margin:12px 0 0;font-size:14.5px;font-weight:700}
+.op-note span{display:block;margin-top:2px;font-weight:500;color:var(--muted);font-size:13.5px}
+.tut-foot{display:flex;align-items:center;gap:16px;margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+.tut-foot .p{font-size:14px;color:var(--muted)}
+.tut-foot .r{margin-left:auto;display:flex;gap:8px}
+
+/* 첫 화면(접속) */
+.gate{max-width:1120px;margin:0 auto;padding:40px 32px 64px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px}
+.gate h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.025em}
+.gate .lead{margin:8px 0 0;font-size:16px;color:var(--ink2)}
+.gfield{margin-top:24px}
+.gfield label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.grow{display:flex;gap:8px}
+.grow input{flex:1;height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--paper);font-family:var(--m);font-size:16px}
+.grow input::placeholder{font-family:var(--f);color:var(--muted)}
+.gfield .h{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.gfield .err{display:flex;gap:6px;align-items:center;margin:6px 0 0;font-size:13.5px;color:var(--ac-text);font-weight:600}
+.ent{display:grid;grid-template-columns:1fr 1fr;margin-top:20px;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.ent button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:14px 16px;border:0;background:var(--paper);text-align:left}
+.ent button+button{border-left:1px solid var(--line2)}
+.ent .who{font-size:12.5px;font-weight:700;color:var(--ac-text)}
+.ent button.h .who{color:var(--hd-text)}
+.ent b{font-size:17px;font-weight:800}
+.ent span{font-size:13.5px;color:var(--muted)}
+.ent button:hover{background:var(--sunk)}
+.rec h2{margin:0 0 10px;font-size:15px;font-weight:800}
+.rec dl{margin:0;display:grid;grid-template-columns:118px 1fr;font-size:13.5px}
+.rec dt,.rec dd{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.rec dt{font-weight:700;color:var(--ink2)}
+.rec dd{color:var(--ink2)}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--line)}
+  .grid2{grid-template-columns:1fr;gap:20px}
+  .stage{grid-template-columns:1fr}
+  .gate{grid-template-columns:1fr}
+  .exp{display:none}
+}
+@media (max-width:760px){
+  .top-in{gap:12px;padding:0 12px;overflow-x:auto}
+  .brand span{display:none}
+  .ctx-in{flex-wrap:wrap;padding:8px 12px}
+  .ctx-r{margin-left:0}
+  .main,.tut{padding:20px 14px 48px}
+  .dt td.w,.dt td.dd,.dt th.w,.dt th.dd{display:none}
+  .steps{grid-template-columns:repeat(5,minmax(96px,1fr));overflow-x:auto}
+  .flow{grid-template-columns:repeat(4,1fr)}
+  .memo,.read,.op{grid-template-columns:1fr}
+  .queue ul{grid-template-columns:1fr 1fr}
+  .ent{grid-template-columns:1fr}
+  .ent button+button{border-left:0;border-top:1px solid var(--line2)}
+}
+@media print{
+  .top,.ctx .ctx-r,.side,.tabs,.ck-h .r,.grp-h .chev{display:none!important}
+  .ctx{position:static}
+  .app{display:block}
+  body{background:#fff;color:#000}
+  .grp-body[hidden]{display:block!important}
+  body.only-checked .dt tr:not(.done){display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#guide" data-view="guide"><b>수시 지원 준비 도우미</b><span>일반 공개용 서비스</span></a>
+    <nav class="views" aria-label="화면">
+      <a href="#guide" data-view="guide" aria-current="page">전형별 서류 안내</a>
+      <a href="#tutorial" data-view="tutorial" class="hd">HeimD 체험 튜토리얼</a>
+      <a href="#welcome" data-view="welcome">체험 첫 화면</a>
+    </nav>
+    <div class="top-r">
+      <span class="exp" id="exp"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>접속 번호 만료 <span class="mono">2026-12-11 23:59</span></span>
+      <button class="tb" type="button" id="logout"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>나가기</button>
+      <button class="tb box mode" type="button" id="mode" aria-pressed="false" aria-label="다크 모드로 바꾸기"><svg class="i i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span id="mt">다크</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- 서류 안내 -->
+<div id="v-guide">
+  <div class="ctx" id="ctx">
+    <div class="ctx-in">
+      <p class="path" id="path" aria-live="polite" style="margin:0"></p>
+      <div class="ctx-r">
+        <span class="count" id="cnt"></span>
+        <button class="btn" type="button" id="print"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 18H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span id="print-l">인쇄·PDF 저장</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="app">
+    <aside class="side" aria-label="전형 고르기">
+      <div class="fs">
+        <span class="fl">대학</span>
+        <div class="fixed">모두대학교 · 2027학년도 수시</div>
+      </div>
+      <div class="fs">
+        <span class="fl" id="lb-track">전형</span>
+        <div class="seg" role="tablist" aria-label="전형 묶음" id="tgroups"></div>
+        <div class="opts" role="radiogroup" aria-labelledby="lb-track" id="tracks"></div>
+      </div>
+      <div class="fs">
+        <span class="fl" id="lb-qual">지원자격</span>
+        <div class="opts" role="radiogroup" aria-labelledby="lb-qual" id="quals"></div>
+      </div>
+      <div class="fs">
+        <span class="fl">내 상황 <small>답을 고르면 관련 서류만 보여요</small></span>
+        <div id="sits"></div>
+      </div>
+      <div class="side-foot">
+        고른 내용과 체크 표시는 서버로 보내지 않고 이 기기 브라우저에만 남아요.
+        <br><button type="button" id="reset">선택·체크 처음으로</button>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div id="res"></div>
+    </main>
+  </div>
+</div>
+
+<!-- 튜토리얼 -->
+<div id="v-tutorial" hidden>
+  <div class="tut">
+    <div class="tut-h">
+      <div>
+        <p class="sub">입학처 심사 과정</p>
+        <h1>HeimD 체험 튜토리얼</h1>
+      </div>
+      <div class="r">
+        <div class="cases" role="radiogroup" aria-label="사례" id="cases"></div>
+      </div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="stage">
+      <aside class="bundle" aria-label="제출 서류 묶음">
+        <h2 id="b-h"></h2>
+        <p class="s">가상 학생의 서류예요. 실제 심사가 아니에요.</p>
+        <ul class="files" id="files"></ul>
+      </aside>
+      <section class="scene" id="scene" aria-live="polite"></section>
+    </div>
+    <div class="tut-foot">
+      <button class="btn" type="button" id="prev">이전</button>
+      <span class="p" id="pos"></span>
+      <div class="r"><button class="btn hdb" type="button" id="next">다음</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 첫 화면 -->
+<div id="v-welcome" hidden>
+  <div class="gate">
+    <div>
+      <h1>수시 지원 준비 도우미</h1>
+      <p class="lead">모두대학교 2027학년도 수시 전형을 골라 지원자격과 준비할 서류를 확인해 보세요.</p>
+      <div class="gfield">
+        <label for="code">접속 번호</label>
+        <div class="grow"><input id="code" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="안내받은 접속 번호를 입력해요" aria-describedby="code-h code-err"></div>
+        <p class="h" id="code-h">접속 번호를 적고 아래 두 입구 중 원하는 체험으로 바로 들어가요.</p>
+        <p class="err" id="code-err" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/></svg>접속 번호를 먼저 적어 주세요.</p>
+      </div>
+      <div class="ent">
+        <button type="button" data-go="guide"><span class="who">지원자</span><b>전형별 서류 안내</b><span>내가 준비할 서류를 찾아봐요.</span></button>
+        <button type="button" data-go="tutorial" class="h"><span class="who">입학처 심사 과정</span><b>HeimD 체험 튜토리얼</b><span>서류 확인 과정을 그림과 합성 서류로 봐요.</span></button>
+      </div>
+    </div>
+    <section class="rec" aria-labelledby="rec-h">
+      <h2 id="rec-h">기록 보관과 문의</h2>
+      <dl>
+        <dt>받지 않는 것</dt><dd>이름·연락처 같은 개인정보</dd>
+        <dt>서버에 남는 것</dt><dd>접속 확인 기록(알아볼 수 없게 바꾼 접속 번호, 접속 유지 시간, 틀린 번호를 넣은 접속 주소)</dd>
+        <dt>이 기기에만 남는 것</dt><dd>서류 안내에서 고른 내용과 체크 표시. 나가기를 누르면 지워져요.</dd>
+        <dt>기록 관리자</dt><dd>체험을 안내한 담당자</dd>
+        <dt>문의처</dt><dd>접속 번호를 받은 곳으로 문의해 주세요.</dd>
+        <dt>접속 번호 만료</dt><dd><span class="mono">2026-12-11 23:59</span> (한국 시각)</dd>
+        <dt>서버 접속 기록 삭제일</dt><dd><span class="mono">2026-12-31</span> (한국 시각)</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+var root=document.documentElement;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var IC={
+  chev:'<svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  info:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  ext:'<svg class="i" style="width:14px;height:14px;vertical-align:-2px;margin-left:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
+  warn:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  dot:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>'
+};
+
+/* ---------- 모드 ---------- */
+var mb=$('mode'),mt=$('mt');
+function syncMode(){var d=root.classList.contains('dark');mb.setAttribute('aria-pressed',d?'true':'false');mt.textContent=d?'라이트':'다크';mb.setAttribute('aria-label',d?'라이트 모드로 바꾸기':'다크 모드로 바꾸기')}
+mb.addEventListener('click',function(){root.classList.toggle('dark');try{localStorage.setItem('p6-mode',root.classList.contains('dark')?'dark':'light')}catch(e){}syncMode()});
+syncMode();
+
+/* ---------- 저장 ---------- */
+var KEY='p6-guide-keep';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+/* ---------- 자료 ---------- */
+var TG=[
+  {k:'kyo',l:'학생부교과',t:['학생부교과(지역균형전형)','학생부교과(기회균형전형Ⅰ-특성화고 등을 졸업한 재직자)']},
+  {k:'jong',l:'학생부종합',t:['학생부종합(기회균형전형Ⅰ)','학생부종합(기회균형전형Ⅱ)','학생부종합(네오르네상스전형)']},
+  {k:'non',l:'논술',t:['논술우수자전형']},
+  {k:'sil',l:'실기',t:['실기우수자전형(한국화·회화·조소)','실기우수자전형(한국무용·현대무용·발레)','실기우수자전형(디자인·도예)','실기우수자전형(PostModern음악)','실기우수자전형(연극·뮤지컬 연기)','실기우수자전형(체육)']}
+];
+var KNOWN_T='학생부종합(기회균형전형Ⅰ)';
+var QUALS=['농어촌학생 유형1','농어촌학생 유형2','기초생활수급자','차상위계층','한부모가족지원대상자','국가보훈대상자','자립지원 대상 아동','장애인 등록자','상이 등급자'];
+var KNOWN_Q='농어촌학생 유형1';
+var SITS=[
+  {k:'edu',q:'어떤 고교 학력에 해당하나요?',s:'학력',o:['국내 고교','검정고시','국외 고교','국내 학력 인정 외국 교육기관','그 밖의 고졸 동등 학력'],list:true},
+  {k:'grad',q:'고등학교 졸업 상태는 어떤가요?',s:'',o:['2027년 졸업 예정','이미 졸업']},
+  {k:'div',q:'부모가 이혼했나요?',s:'부모 이혼',o:['예','아니요']},
+  {k:'dead',q:'돌아가신 부모가 있나요?',s:'돌아가신 부모',o:['예','아니요'],lab:{'예':'있음','아니요':'없음'}}
+];
+var QUAL_TEXT=[
+  '<b>국내 고교 졸업자 또는 졸업 예정자</b>여야 해요. 일부 특수목적고와 자율형사립고는 제외돼요. 학교가 바뀌었다면 모든 학교가 요건에 맞아야 해요.',
+  '중학교 입학부터 고등학교 졸업까지 <b>읍·면이나 도서·벽지 학교</b>에 계속 다니고, 본인과 부모가 해당 지역에 살아야 해요. 이혼·사망이나 행정구역 변경이 있다면 요강의 별도 기준을 확인해요.',
+  '이 지원자격은 <b>원서접수 마감일 기준</b>으로 확인해요.',
+  '태권도학과에 지원한다면 태권도 2단(품) 이상 단증이 필요해요.'
+];
+var DATES=[
+  {d:'2026-09-01',w:'화',l:'서류 떼기 시작',s:'이날부터 뗀 서류만 인정해요.'},
+  {d:'2026-09-15',w:'화 17:00',l:'원서 서류 마감',s:'원서접수 사이트에 PDF로 올려요.',due:1},
+  {d:'2027-01-07',w:'목',l:'최종 등록 서류 우편',s:'우체국 소인까지 인정해요.'},
+  {d:'2027-01-08',w:'금 17:00',l:'최종 등록 서류 마감',s:'최종 등록자 입학원서 · 동일 원본 일체'},
+  {d:'2027-02-23',w:'화',l:'졸업 서류 우편',s:'우체국 소인까지 인정해요.'},
+  {d:'날짜 대신 조건',l:'고등학교 졸업일 당일부터',s:'주민등록표초본(부, 모, 지원자)',cond:1}
+];
+/* 원서: [id, 서류, 조건, 발급, 발급일, 요강, 묶음(must/sit/skip), 학력(빈칸=모두)] */
+var A=[
+ ['a1','농·어촌학생 학교장 확인서','','출신 고교 · 학교장 직인','09-01부터','50','must'],
+ ['a2','중학교 학교생활기록부','전 학년 출결 상황과 학적사항, 원본 직인이 보이는 쪽을 올려요.','교육기관 · 무인민원발급기 · 인터넷','09-01부터','50','must'],
+ ['a3','가족관계증명서','','대법원 전자가족관계등록 · 주민센터','09-01부터','50','must'],
+ ['a4','주민등록표초본(부·모·지원자)','주소 변동 사항이 모두 나오게 떼요.','정부24 · 주민센터','09-01부터','50','must'],
+ ['a5','고등학교 학교생활기록부','2024년 2월~2027년 2월 국내 고교 졸업(예정)자 중 학생부 온라인 제공에 동의하지 않은 경우에 해당해요.','교육기관 · 무인민원발급기 · 인터넷','09-01부터','124','sit','국내 고교'],
+ ['a6','비대상교 학교생활기록부','온라인 제공이 안 되는 학교, 2004년 2월까지 졸업한 경우, 2005년 2월~2023년 2월 졸업자 중 온라인 생성신청을 완료하지 않은 경우에 해당해요.','교육기관 · 무인민원발급기 · 인터넷','09-01부터','41','sit','국내 고교'],
+ ['a7','고등학교 학교생활기록부 (농어촌 자격 증빙용)','','교육기관 · 무인민원발급기 · 인터넷','09-01부터','50','sit','국내 고교'],
+ ['a8','학교생활기록부(영재학교)','국내 영재학교 재학 사실이 있는 국내 고등학교 졸업(예정)자','교육기관 · 공공기관','','47','sit','국내 고교'],
+ ['a9','개명·번호 변경으로 자료가 다른 경우 주민등록표초본','발급번호와 음성변환 서비스 QR코드가 보이게 떼요.','정부24','','31','sit'],
+ ['a10','학교를 다니지 못한 기간의 출입국사실증명서','','','','50','sit'],
+ ['a11','연속해서 학교를 다니지 못한 사실에 대한 사유서','','','','50','sit'],
+ ['a12','조기졸업(예정)자 공문','','출신 고교에서 보내요','','53','sit','국내 고교'],
+ ['a13','국외 고교 성적증명서','국외고 10~12학년(영국 학제 11~13학년) 재학 사실이 있는 국내고 졸업(예정)자','재학한 국외 고교','','48','sit','국내 고교'],
+ ['a14','국외 고교 학제 관련 서류','','재학한 국외 고교','','48','sit','국내 고교'],
+ ['a15','국외 고교 재학기간 출입국사실증명서','','','','48','sit','국내 고교'],
+ ['a16','국외 고교 재학 이력 학교생활기록부 대체서식','','','','48','sit','국내 고교'],
+ ['a17','온라인 제공 동의자의 학적 학생부 업로드 불필요','2024년 2월~2027년 2월 국내 고교 졸업(예정)자 중 학생부 온라인 제공에 동의한 경우에 해당해요.','','','41','skip','국내 고교'],
+ ['a18','온라인 생성신청 완료자의 학적 학생부 업로드 불필요','','','','41','skip','국내 고교'],
+ ['a19','온라인 제공 동의자의 증빙용 고교 학생부 업로드 불필요','','','','47','skip','국내 고교']
+];
+var B=[
+ ['b1','최종 등록자 입학원서','','','01-08 17:00','118','must'],
+ ['b2','지원 시 업로드한 서류와 추가 요청 서류의 동일 원본 일체','','','01-08 17:00','118','must'],
+ ['b3','졸업일이 기재된 졸업증명서','','출신 고교','02-24 17:00','','must'],
+ ['b4','졸업일이 기재된 학교생활기록부','','출신 고교','02-24 17:00','','must'],
+ ['b5','주민등록표초본(부, 모, 지원자)','고등학교 졸업일 당일부터 뗀 것','정부24 · 주민센터','02-24 17:00','','must'],
+ ['b6','사진이 인쇄된 입학원서 (농어촌 추가서류 동봉)','','','02-24 17:00','','must'],
+ ['b7','국외 고교 성적증명서','','재학한 국외 고교','02-24 17:00','118','sit'],
+ ['b8','재외 한국학교 학생부','','','02-24 17:00','','sit'],
+ ['b9','국외 고교 일부 재학자 추가서류와 함께 내는 사진 인쇄 입학원서','','','02-24 17:00','','sit']
+];
+var GRP={must:{t:'꼭 내요',d:''},sit:{t:'해당할 때만 내요',d:'아래 조건에 맞는 경우에만 준비해요.'},skip:{t:'올리지 않아도 돼요',d:'조건에 맞으면 따로 올리지 않아요.'}};
+
+/* ---------- 상태 ---------- */
+var st=load()||{g:'jong',t:KNOWN_T,q:KNOWN_Q,s:{edu:'국내 고교',grad:'2027년 졸업 예정',div:'아니요',dead:'아니요'},ck:{a1:1,a2:1},tab:'a',open:{skip:0}};
+if(!st.open)st.open={skip:0};
+
+/* ---------- 고르기 ---------- */
+function roving(box,sel,onPick){
+  box.addEventListener('keydown',function(e){
+    var items=[].slice.call(box.querySelectorAll(sel));var i=items.indexOf(document.activeElement);if(i<0)return;
+    var n=null;if(e.key==='ArrowDown'||e.key==='ArrowRight')n=(i+1)%items.length;else if(e.key==='ArrowUp'||e.key==='ArrowLeft')n=(i-1+items.length)%items.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=items.length-1;
+    if(n===null)return;e.preventDefault();items[n].focus();onPick(items[n]);
+  });
+}
+function rTG(){
+  $('tgroups').innerHTML=TG.map(function(g){var on=g.k===st.g;return '<button role="tab" type="button" data-g="'+g.k+'" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'">'+g.l+'<span class="n">'+g.t.length+'</span></button>'}).join('');
+  var g=TG.filter(function(x){return x.k===st.g})[0];
+  $('tracks').innerHTML=g.t.map(function(t){var on=t===st.t;var short=t.replace(/^(학생부교과|학생부종합)/,'').replace(/^\((.*)\)$/,'$1');return '<button class="opt" role="radio" type="button" data-t="'+esc(t)+'" aria-checked="'+on+'" tabindex="'+(on||(!g.t.includes(st.t)&&t===g.t[0])?0:-1)+'"><span class="r"></span>'+esc(g.k==='kyo'||g.k==='jong'?short:t)+'</button>'}).join('');
+}
+function rQ(){
+  var known=st.t===KNOWN_T;
+  if(!known){$('quals').innerHTML='<p style="grid-column:1/-1;margin:0;font-size:13.5px;color:var(--muted)">모집요강에서 이 전형의 지원자격을 확인해 주세요.</p>';return}
+  $('quals').innerHTML=QUALS.map(function(q){var on=q===st.q;return '<button class="opt" role="radio" type="button" data-q="'+esc(q)+'" aria-checked="'+on+'" tabindex="'+(on||(!st.q&&q===QUALS[0])?0:-1)+'"><span class="r"></span>'+esc(q)+'</button>'}).join('');
+}
+function mismatch(){
+  var w=[];if(st.q!==KNOWN_Q||st.t!==KNOWN_T)return w;
+  if(st.s.edu&&st.s.edu!=='국내 고교')w.push({k:'edu',m:'농어촌학생 유형1은 국내 고교 졸업(예정)자만 지원할 수 있어요. 모집요강 45쪽을 확인해 주세요.'});
+  if(st.s.edu==='검정고시'&&st.s.grad==='2027년 졸업 예정')w.push({k:'grad',m:'검정고시를 골랐어요. 고등학교 졸업 상태를 다시 확인해 주세요.'});
+  return w;
+}
+function rS(){
+  var w=mismatch();
+  $('sits').innerHTML=SITS.map(function(s){
+    var opts=s.o.map(function(o){var on=st.s[s.k]===o;return '<button '+(s.list?'class="opt" ':'')+'role="radio" type="button" data-s="'+s.k+'" data-v="'+esc(o)+'" aria-checked="'+on+'" tabindex="'+(on||(!st.s[s.k]&&o===s.o[0])?0:-1)+'">'+(s.list?'<span class="r"></span>':'')+esc(o)+'</button>'}).join('');
+    var ww=w.filter(function(x){return x.k===s.k}).map(function(x){return '<p class="warn" role="status">'+IC.warn+'<span>'+x.m+'</span></p>'}).join('');
+    return '<div class="q"><span class="fl" id="sq-'+s.k+'">'+s.q+'</span><div class="'+(s.list?'opts':'seg sm')+'" role="radiogroup" aria-labelledby="sq-'+s.k+'">'+opts+'</div>'+ww+'</div>';
+  }).join('');
+}
+function sitText(){
+  return SITS.map(function(s){var v=st.s[s.k];if(!v)return '';var l=s.lab&&s.lab[v]?s.lab[v]:v;return (s.s?s.s+' ':'')+l}).filter(Boolean).join(' · ');
+}
+function vis(list){return list.filter(function(r){return !r[7]||!st.s.edu||r[7]===st.s.edu})}
+
+/* ---------- 결과 ---------- */
+function rRes(){
+  var known=st.t===KNOWN_T&&st.q===KNOWN_Q;
+  var path='<span>모두대학교 2027학년도 수시</span><span class="sep" aria-hidden="true">/</span><span>'+esc(st.t||'전형')+'</span>'+(st.q&&st.t===KNOWN_T?'<span class="sep" aria-hidden="true">/</span><b>'+esc(st.q)+'</b>':'');
+  if(known&&sitText())path+='<span class="sit">'+esc(sitText())+'</span>';
+  $('path').innerHTML=path;
+  if(!known){
+    $('res').innerHTML='<p class="empty">전형과 지원자격을 고르면 이곳에 준비할 서류가 나와요.</p>';
+    $('cnt').textContent='';$('print-l').textContent='인쇄·PDF 저장';return;
+  }
+  var a=vis(A),b=vis(B);
+  var list=st.tab==='a'?a:b;
+  var need=function(l){return l.filter(function(r){return r[6]!=='skip'})};
+  var all=need(a).concat(need(b));
+  var done=all.filter(function(r){return st.ck[r[0]]}).length;
+  $('cnt').innerHTML='모두 <b class="mono">'+all.length+'</b>개 중 <b class="mono">'+done+'</b>개 준비함';
+  $('print-l').textContent=done?('체크한 '+done+'건 인쇄·PDF'):'인쇄·PDF 저장';
+
+  var h='';
+  h+='<div class="mh"><div><p class="sub">'+esc(st.t)+'</p><h1>'+esc(st.q)+'</h1></div><div class="ref"><a href="#guide">모집요강 45·50쪽</a><a href="#guide">입학처에서 모집요강 보기'+IC.ext+'<span class="vh">(새 창)</span></a></div></div>';
+  h+='<p class="note">'+IC.info+'<span>공식 모집요강이 우선이에요. 이 안내는 이해를 돕기 위한 요약이에요. 원문 대조 후 최종 제출 서류를 확인해요.</span></p>';
+  h+='<div class="grid2"><section class="blk" aria-labelledby="h-q"><h2 id="h-q">지원자격</h2><ol class="qual-l">'+QUAL_TEXT.map(function(t){return '<li><span>'+t+'</span></li>'}).join('')+'</ol></section>';
+  h+='<section class="blk" aria-labelledby="h-d"><h2 id="h-d">언제 떼고 언제까지 내나요</h2><ol class="dates">'+DATES.map(function(d){return '<li class="'+(d.due?'due':'')+(d.cond?' cond':'')+'"><span class="d">'+esc(d.d)+(d.w?'<small>'+esc(d.w)+'</small>':'')+'</span><span class="t"><b>'+esc(d.l)+'</b><span>'+esc(d.s)+'</span></span></li>'}).join('')+'</ol></section></div>';
+
+  h+='<section class="ck" aria-labelledby="h-ck"><div class="ck-h"><h2 id="h-ck">서류 준비 체크리스트</h2><div class="tabs" role="tablist" aria-label="제출 시기" id="tabs">';
+  h+='<button role="tab" type="button" id="tab-a" data-tab="a" aria-selected="'+(st.tab==='a')+'" aria-controls="ck-p" tabindex="'+(st.tab==='a'?0:-1)+'">원서 낼 때<span class="mono">'+a.length+'</span></button>';
+  h+='<button role="tab" type="button" id="tab-b" data-tab="b" aria-selected="'+(st.tab==='b')+'" aria-controls="ck-p" tabindex="'+(st.tab==='b'?0:-1)+'">최종 등록할 때<span class="mono">'+b.length+'</span></button></div></div>';
+  h+='<div id="ck-p" role="tabpanel" aria-labelledby="tab-'+st.tab+'">';
+  if(st.tab==='a')h+='<p class="common">따로 적지 않은 서류는 <b>2026-09-15 17:00까지 원서접수 사이트에 PDF로</b> 올려요. 정식 발급본을 쓰고, 파일은 40MB 이하로 만들고 암호를 풀어 주세요. 지원자격 증빙 서류끼리는 요강에 나온 순서대로 PDF 한 개로 합쳐요.</p>';
+  else h+='<p class="common">합격 후 최종 등록하면 해당 서류를 <b>지원한 캠퍼스 입학처</b>에 보내요. 우편으로 보내면 우체국 소인까지 인정해요.</p>';
+  ['must','sit','skip'].forEach(function(gk){
+    var rows=list.filter(function(r){return r[6]===gk});if(!rows.length)return;
+    var open=st.open[gk]!==0;
+    h+='<div class="grp"><button class="grp-h" type="button" data-grp="'+gk+'" aria-expanded="'+open+'" aria-controls="g-'+gk+'"><span class="ttl">'+GRP[gk].t+'</span><span class="mono">'+rows.length+'</span>'+(GRP[gk].d?'<span class="desc">'+GRP[gk].d+'</span>':'')+IC.chev+'</button>';
+    h+='<div class="grp-body" id="g-'+gk+'"'+(open?'':' hidden')+'><table class="dt"><thead><tr><th><span class="vh">준비함</span></th><th>서류</th><th class="w">어디서 떼나</th><th class="dd">'+(st.tab==='a'?'발급일':'마감')+'</th><th style="text-align:right">요강</th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      var on=!!st.ck[r[0]];var cb=gk==='skip'?'<span class="tag">올리지 않음</span>':'<input class="cbx" type="checkbox" id="c-'+r[0]+'" data-ck="'+r[0]+'"'+(on?' checked':'')+'>';
+      h+='<tr class="'+(on&&gk!=='skip'?'done':'')+'"><td class="c">'+cb+'</td><td><label for="c-'+r[0]+'"><span class="nm">'+esc(r[1])+'</span>'+(r[2]?'<span class="cn">'+esc(r[2])+'</span>':'')+'</label></td><td class="w">'+esc(r[3]||'모집요강 확인')+'</td><td class="dd">'+esc(r[4]||'-')+'</td><td class="p">'+(r[5]?'<a href="#guide">'+r[5]+'쪽</a>':'')+'</td></tr>';
+    });
+    h+='</tbody></table></div></div>';
+  });
+  h+='</div></section>';
+  $('res').innerHTML=h;
+}
+function renderGuide(){rTG();rQ();rS();rRes();save()}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-g]');if(t){st.g=t.dataset.g;var g=TG.filter(function(x){return x.k===st.g})[0];renderGuide();var f=$('tracks').querySelector('[tabindex="0"]');return}
+  t=e.target.closest('[data-t]');if(t){st.t=t.dataset.t;st.q=st.t===KNOWN_T?(st.q||null):null;renderGuide();focusSel('tracks');return}
+  t=e.target.closest('[data-q]');if(t){st.q=t.dataset.q;renderGuide();focusSel('quals');return}
+  t=e.target.closest('[data-s]');if(t){st.s[t.dataset.s]=t.dataset.v;renderGuide();var b=document.querySelector('[data-s="'+t.dataset.s+'"][aria-checked="true"]');if(b)b.focus();return}
+  t=e.target.closest('[data-tab]');if(t){st.tab=t.dataset.tab;rRes();save();$('tab-'+st.tab).focus();return}
+  t=e.target.closest('[data-grp]');if(t){var k=t.dataset.grp;st.open[k]=st.open[k]===0?1:0;rRes();save();var nb=document.querySelector('[data-grp="'+k+'"]');if(nb)nb.focus();return}
+});
+function focusSel(id){var b=$(id).querySelector('[aria-checked="true"]');if(b)b.focus()}
+document.addEventListener('change',function(e){var c=e.target.closest('[data-ck]');if(!c)return;if(c.checked)st.ck[c.dataset.ck]=1;else delete st.ck[c.dataset.ck];var id=c.id;rRes();save();var n=$(id);if(n)n.focus()});
+roving($('tgroups'),'[role="tab"]',function(b){b.click()});
+roving($('tracks'),'[role="radio"]',function(b){b.click()});
+roving($('quals'),'[role="radio"]',function(b){b.click()});
+$('sits').addEventListener('keydown',function(e){var g=e.target.closest('[role="radiogroup"]');if(!g)return;var items=[].slice.call(g.querySelectorAll('[role="radio"]'));var i=items.indexOf(e.target);if(i<0)return;var n=null;if(e.key==='ArrowDown'||e.key==='ArrowRight')n=(i+1)%items.length;else if(e.key==='ArrowUp'||e.key==='ArrowLeft')n=(i-1+items.length)%items.length;if(n===null)return;e.preventDefault();items[n].click()});
+$('res').addEventListener('keydown',function(e){var t=e.target.closest('[data-tab]');if(!t)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();st.tab=st.tab==='a'?'b':'a';rRes();save();$('tab-'+st.tab).focus()}});
+$('print').addEventListener('click',function(){var d=document.querySelectorAll('.dt tr.done').length;document.body.classList.toggle('only-checked',d>0);window.print()});
+$('reset').addEventListener('click',function(){if(!confirm('고른 대학·전형·지원자격, 내 상황 답, 체크 표시를 모두 지울까요?'))return;st={g:'jong',t:null,q:null,s:{},ck:{},tab:'a',open:{skip:0}};renderGuide()});
+
+/* ---------- 튜토리얼 ---------- */
+var FILES1=[['고등학교 학교생활기록부','스캔',3],['농·어촌학생 학교장 확인서','스캔',1],['중학교 학교생활기록부','스캔',4],['지원자 주민등록표초본','전자',1],['가족관계증명서','전자',1],['부 주민등록표초본','스캔',1],['모 주민등록표초본','전자',1],['모 혼인관계증명서','전자',1]];
+var CASES=[
+  {id:'0031',l:'사례 1',n:'가상학생0031',r:'사람 확인',q:'농어촌학생 유형1'},
+  {id:'0081',l:'사례 2',n:'가상학생0081',r:'통과',q:'차상위계층(기회균형Ⅰ)'}
+];
+var STEPS=[
+  {n:'시작',l:'올라온 제출 묶음',e:''},
+  {n:'①',l:'파일 전처리',e:'추출 엔진'},
+  {n:'②',l:'일괄 검사',e:'판정 엔진'},
+  {n:'③',l:'AI 교차 심사',e:'추출 엔진'},
+  {n:'④',l:'의견 내기',e:'판정 엔진'}
+];
+var ts={c:0,s:0};
+try{var hc=(location.hash.match(/case=(\d+)/)||[])[1];if(hc==='0081')ts.c=1;var hs=(location.hash.match(/step=(\d)/)||[])[1];if(hs)ts.s=Math.min(4,+hs-1)}catch(e){}
+function rCases(){$('cases').innerHTML=CASES.map(function(c,i){var on=i===ts.c;return '<button role="radio" type="button" data-case="'+i+'" aria-checked="'+on+'" tabindex="'+(on?0:-1)+'">'+c.l+' · '+c.r+'<span class="mono">'+c.n.replace('가상학생','')+'</span></button>'}).join('')}
+function rSteps(){$('steps').innerHTML=STEPS.map(function(s,i){var cur=i===ts.s;return '<li><button type="button" data-step="'+i+'" class="'+(i<ts.s?'past':'')+'"'+(cur?' aria-current="step"':'')+'><span class="n">'+'화면 0'+(i+1)+'</span><span class="l">'+(i===0?s.l:s.n+' '+s.l)+'</span>'+(s.e?'<span class="e">'+s.e+'</span>':'<span class="e">가상 학생 서류 묶음</span>')+'</button></li>'}).join('')}
+var FILES2=[['차상위계층 확인서','스캔'],['고등학교 학교생활기록부','전자'],['모 가족관계증명서','전자'],['주민등록표초본','전자']];
+function rFiles(){
+  var c=CASES[ts.c];
+  if(ts.c===1){$('b-h').textContent=c.n+' 제출 서류 묶음 · 4종';$('files').innerHTML=FILES2.map(function(f){return '<li><span>'+esc(f[0])+'</span><span class="k'+(f[1]==='스캔'?' scan':'')+'">'+f[1]+'</span><span class="pg"></span></li>'}).join('');return}
+  $('b-h').textContent=c.n+' 제출 서류 묶음 · 8종 13쪽';
+  var h=FILES1.map(function(f){return '<li><span>'+esc(f[0])+'</span><span class="k'+(f[1]==='스캔'?' scan':'')+'">'+f[1]+'</span><span class="pg">'+f[2]+'쪽</span></li>'}).join('');
+  if(ts.s===2&&ts.c===0)h+='<li class="miss"><span>지원자의 기본증명서</span><span class="k">빠짐</span><span class="pg">0/1부</span></li>';
+  $('files').innerHTML=h;
+}
+var OCR=[['고등학교 학교생활기록부',1,'문자 인식(OCR)','고등학교 학교생활기록부 · 첫 쪽 제목'],['고등학교 학교생활기록부',2,'문자 인식(OCR)','종류 표시 없음 · 같은 파일의 이어지는 쪽'],['고등학교 학교생활기록부',3,'문자 인식(OCR)','종류 표시 없음 · 같은 파일의 이어지는 쪽'],['농·어촌학생 학교장 확인서',1,'문자 인식(OCR)','농·어촌학생 학교장 확인서 · 서식 이름'],['중학교 학교생활기록부',1,'문자 인식(OCR)','중학교 학교생활기록부 · 첫 쪽 제목'],['지원자 주민등록표초본',1,'파일 속 글자','주민등록표초본 · 서류 제목'],['가족관계증명서',1,'파일 속 글자','가족관계증명서 · 서류 제목'],['부 주민등록표초본',1,'문자 인식(OCR)','주민등록표초본 · 본문 문구'],['모 주민등록표초본',1,'파일 속 글자','주민등록표초본 · 서류 제목'],['모 혼인관계증명서',1,'파일 속 글자','혼인관계증명서 · 서류 제목']];
+function rScene(){
+  var c=CASES[ts.c],s=STEPS[ts.s],h='';
+  h+='<p class="who"><b>'+c.n+'</b> · '+esc(c.q)+'</p>';
+  var LEAD=[0,['올리면 바로 글자와 서류 종류를 알아내요','전자 문서는 파일 속 글자를 그대로, 스캔은 문자 인식(OCR)으로 얻어요.'],['규칙으로 묶음 전체를 한 번에 검사해요','담당자가 버튼을 누르면 판정 엔진이 규칙으로 빠진 서류와 발급일을 살펴 메모를 남기고, 진위확인할 서류를 대기열에 올려요.'],['AI-A와 AI-B가 같은 칸을 따로 읽어 맞춰 봐요','같은 칸을 AI-A와 AI-B가 각각 읽고, 값이 같으면 확정해요. 다르면 사람이 확인하도록 표시해요.']];
+  if(ts.c===1&&ts.s>=1&&ts.s<=3){
+    h+='<h3>'+LEAD[ts.s][0]+'</h3><p class="lead">'+LEAD[ts.s][1]+'</p>';
+    h+='<div class="scene-b"><p class="op-note" style="margin:0">스캔한 차상위계층 확인서를 AI-A·AI-B가 같은 값으로 읽었고, 전자 문서 3종은 파일 속 글자로 확정했어요.<span>단계별 판단은 화면 05 판정 이유에 모아 보여 줘요.</span></p><p style="margin:14px 0 0"><button class="btn" type="button" data-step="4">화면 05 의견 내기 보기</button></p></div>';
+    $('scene').innerHTML=h;$('pos').textContent='5개 화면 중 '+(ts.s+1)+'번째';$('prev').disabled=false;$('next').textContent='다음';return;
+  }
+  if(ts.s===0){
+    h+='<h3>가상 학생의 서류가 의견이 되기까지</h3><p class="lead">입학처 직원의 눈으로, 가상 학생이 낸 서류가 HeimD의 네 단계를 지나 의견이 되는 모습을 따라가 봐요.</p>';
+    h+='<div class="scene-b"><div class="flow" role="list" aria-label="HeimD 업무 흐름">';
+    [['심사 준비',0],['자료 업로드',0],['① 파일 전처리',1,'올리면 자동 · 글자·종류'],['② 일괄 검사',1,'담당자가 버튼 · 빠짐·발급일 메모, 진위확인 대기열'],['③ AI 교차 심사',1,'담당자가 버튼 · 읽은 값'],['④ 의견 내기',1,'종합·AI-A·AI-B · 의견과 이유'],['사람 판정',0],['심의·결과',0]].forEach(function(f){h+='<div role="listitem" class="'+(f[1]?'on':'')+'"><b>'+f[0]+'</b>'+(f[1]?f[2]:'이 체험에서는 보여 주지 않아요')+'</div>'});
+    h+='</div><ul class="rules"><li>'+IC.dot+'AI는 돕고 결정은 사람이 해요</li><li>'+IC.dot+'모르면 사람에게 넘겨요</li><li>'+IC.dot+'개인정보는 학교 안에서만 처리해요</li></ul></div>';
+  }else if(ts.s===1){
+    h+='<h3>올리면 바로 글자와 서류 종류를 알아내요</h3><p class="lead">13쪽마다 글자를 얻은 방법과 알아낸 서류 종류를 보여 줘요. 전자 문서는 파일 속 글자를 그대로, 스캔은 문자 인식(OCR)으로 얻어요.</p>';
+    h+='<div class="scene-b"><table class="tt"><thead><tr><th>서류</th><th>쪽</th><th>글자 얻은 방법</th><th>알아낸 종류</th></tr></thead><tbody>'+OCR.map(function(o){return '<tr><td>'+esc(o[0])+'</td><td class="mono">'+o[1]+'쪽</td><td class="'+(o[2].indexOf('OCR')>-1?'k-ocr':'')+'">'+o[2]+'</td><td>'+esc(o[3])+'</td></tr>'}).join('')+'</tbody></table></div>';
+  }else if(ts.s===2){
+    h+='<h3>규칙으로 묶음 전체를 한 번에 검사해요</h3><p class="lead">담당자가 버튼을 누르면 판정 엔진이 규칙으로 빠진 서류와 발급일을 살펴 메모를 남기고, 진위확인할 서류를 대기열에 올려요.</p>';
+    h+='<div class="scene-b"><div class="memo"><section class="miss"><h4>빠짐 메모</h4><p>지원자의 기본증명서 1부 · 기대 1부, 도착 0부예요. 대상·목적과 보완 여부를 확인해 주세요.</p></section><section><h4>형식 메모</h4><p>자격 증빙 서류 8종을 PDF 한 개로 합치지 않고 서류마다 따로 올렸어요. 모집요강 52쪽은 농어촌학생 유형1 증빙 서류를 순서대로 합친 PDF 1개로 올리게 해요.</p></section></div>';
+    h+='<div class="queue"><h4>진위확인 대기열</h4><ul>'+[['지원자 주민등록표초본','문서확인번호'],['가족관계증명서','발행번호'],['모 주민등록표초본','문서확인번호'],['모 혼인관계증명서','발행번호']].map(function(q){return '<li><b>'+q[0]+'</b><span class="no">'+q[1]+' 확인</span><span class="st">대기 → <em>확인됨 (예시)</em></span></li>'}).join('')+'</ul><p class="foot">조회 결과 예시예요. 이 체험에서는 실제 조회를 하지 않았어요.</p></div></div>';
+  }else if(ts.s===3){
+    h+='<h3>AI-A와 AI-B가 같은 칸을 따로 읽어 맞춰 봐요</h3><p class="lead">같은 칸을 AI-A와 AI-B가 각각 읽고, 값이 같으면 확정해요. 다르면 사람이 확인하도록 표시해요.</p>';
+    h+='<div class="scene-b read"><section><h4>같은 값으로 읽은 칸 <span class="mono">18</span>개 · 서류 5종</h4><dl><dt>중학교 재학 이력</dt><dd>양수중학교 <span class="mono">2020-03-01</span> 입학 · <span class="mono">2023-02-28</span> 졸업</dd><dt>이름</dt><dd>가상학생0031</dd><dt>성별</dt><dd>남</dd><dt>발급일</dt><dd class="mono">2026-09-02</dd></dl><p style="margin:10px 0 0;font-size:13.5px;color:var(--ok);font-weight:700">AI-A · AI-B 같은 값 · 확정</p></section>';
+    h+='<section class="diff"><h4>다르게 읽은 칸 · 농·어촌학생 학교장 확인서 발급일</h4><div class="vs"><div><b>AI-A</b><span class="mono">2026-09-02</span></div><div><b>AI-B</b><span class="mono">2026-04-02</span></div></div><p>다르면 확정하지 않고 사람이 확인하도록 표시해요. 담당자는 표시된 곳부터 원문을 확인해요.</p></section></div>';
+  }else{
+    var hc=ts.c===0;
+    h+='<h3>의견과 판정 이유를 함께 내요</h3><p class="lead">AI-A·AI-B가 각자 읽은 값으로 계산한 의견을 먼저 보고, 두 결과를 합쳐 확정한 값으로 낸 종합 의견을 봐요.</p>';
+    h+='<div class="scene-b"><div class="op">';
+    if(hc){
+      h+='<section><h4>AI-A 기준</h4><p class="v hc">사람 확인</p><ul><li>기본증명서가 빠져 사람 확인이에요.</li><li>AI-A가 읽은 학교장 확인서 발급일(<span class="mono">2026-09-02</span>)은 인정기간 안이에요.</li></ul></section>';
+      h+='<section><h4>AI-B 기준</h4><p class="v hc">사람 확인</p><ul><li>기본증명서가 빠져 사람 확인이에요.</li><li>AI-B가 읽은 학교장 확인서 발급일(<span class="mono">2026-04-02</span>)은 인정기간보다 앞서요.</li></ul><p class="x">전자 문서는 파일 속 글자로 대신 확인해, AI-B 기준 계산에서 뺐어요.</p></section>';
+      h+='<section><h4>종합 의견</h4><p class="v hc">사람 확인</p><ul><li>지원자의 기본증명서 1부가 빠졌어요. 부모가 이혼한 경우(<span class="mono">2021-06-01</span>) 내야 하는 서류예요.</li><li>학교장 확인서 발급일을 AI-A는 <span class="mono">2026-09-02</span>, AI-B는 <span class="mono">2026-04-02</span>로 읽었어요. 원본을 보고 정해야 해요.</li><li>자격 증빙 서류 8종이 PDF 한 개로 합쳐지지 않아 제출 형식을 담당자가 확인해요.</li></ul></section>';
+      h+='</div><p class="op-note">다음은 담당자가 근거를 보고 판정해요. 최종 결정은 사람이 해요.<span>사람 확인은 불합격이 아니라 담당자가 근거를 더 본다는 뜻이에요.</span></p>';
+    }else{
+      h+='<section><h4>AI-A 기준</h4><p class="v ok">통과</p><ul><li>종합 의견과 같은 다섯 판단을 모두 충족했어요.</li></ul></section>';
+      h+='<section><h4>AI-B 기준</h4><p class="v ok">통과</p><ul><li>AI-B가 읽은 차상위계층 확인서로 낸 판단(대상·발급일·신청인과 관계)은 모두 충족이에요.</li><li>졸업·가족관계·같은 세대 판단은 뺀 전자 문서에서만 나와 AI-B 기준에서는 빠졌어요.</li></ul><p class="x">전자 문서는 파일 속 글자로 대신 확인해, AI-B 기준 계산에서 뺐어요.</p></section>';
+      h+='<section><h4>종합 의견</h4><p class="v ok">통과</p><ul><li><span class="mono">2026-02-28</span>에 고등학교를 졸업해 지원할 수 있는 학력을 갖췄어요.</li><li>모(가상모81)가 차상위계층 확인서의 대상자이고, 확인서를 <span class="mono">2026-09-02</span>에 발급받아 인정기간 안이에요.</li><li>주민등록표초본에 모와 지원자가 같은 세대로 나와 대상자와 함께 사는 요건을 채웠어요.</li></ul></section>';
+      h+='</div><p class="op-note">다음은 담당자가 근거를 보고 판정해요. 최종 결정은 사람이 해요.<span>이해를 돕기 위해 만든 예시 화면이에요. 실제 지원자의 결과를 예측하지 않아요.</span></p>';
+    }
+    h+='</div>';
+  }
+  $('scene').innerHTML=h;
+  $('pos').textContent='5개 화면 중 '+(ts.s+1)+'번째';
+  $('prev').disabled=ts.s===0;
+  $('next').textContent=ts.s===4?'처음부터 보기':'다음';
+}
+function renderTut(){rCases();rSteps();rFiles();rScene()}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-case]');if(t){ts.c=+t.dataset.case;renderTut();focusIn('cases','[aria-checked="true"]');return}
+  t=e.target.closest('[data-step]');if(t){ts.s=+t.dataset.step;renderTut();focusIn('steps','[aria-current="step"]');return}
+});
+function focusIn(id,sel){var b=$(id).querySelector(sel);if(b)b.focus()}
+roving($('cases'),'[role="radio"]',function(b){b.click()});
+$('prev').addEventListener('click',function(){if(ts.s>0){ts.s--;renderTut()}});
+$('next').addEventListener('click',function(){ts.s=ts.s===4?0:ts.s+1;renderTut()});
+
+/* ---------- 화면 바꾸기 · 접속 ---------- */
+var views=['guide','tutorial','welcome'];
+function show(v){
+  views.forEach(function(x){$('v-'+x).hidden=x!==v});
+  [].forEach.call(document.querySelectorAll('.views a'),function(a){if(a.dataset.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  var inside=v!=='welcome';$('logout').hidden=!inside;$('exp').hidden=!inside;
+  if(v==='tutorial')renderTut();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[data-view]');if(a){e.preventDefault();show(a.dataset.view);return}
+  var g=e.target.closest('[data-go]');if(g){var c=$('code');if(!c.value.trim()){$('code-err').hidden=false;c.setAttribute('aria-invalid','true');c.focus();return}$('code-err').hidden=true;c.removeAttribute('aria-invalid');c.value='';show(g.dataset.go);if(g.dataset.go==='guide')renderGuide()}
+});
+$('code').addEventListener('input',function(){if(this.value.trim()){$('code-err').hidden=true;this.removeAttribute('aria-invalid')}});
+$('logout').addEventListener('click',function(){if(!confirm('나가면 이 기기에 남은 고른 내용과 체크 표시가 지워져요. 나갈까요?'))return;try{localStorage.removeItem(KEY)}catch(e){}st={g:'jong',t:null,q:null,s:{},ck:{},tab:'a',open:{skip:0}};show('welcome')});
+
+renderGuide();
+var tk=(location.hash||'').slice(1).split(/[&,]/);
+if(tk.indexOf('tutorial')>-1)show('tutorial');else if(tk.indexOf('welcome')>-1)show('welcome');else show('guide');
+})();
+</script>
+<footer style="position:relative;clear:both;padding:20px 24px 24px;font-size:13px;line-height:1.6;text-align:center;opacity:.62">리디자인 시안입니다. 실제 서비스가 아니며, 대학 이름과 일정은 예시입니다.</footer>
+</body>
+</html>
